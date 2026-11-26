@@ -115,6 +115,16 @@ Private Const cThemeString_FlatBadgesMint                As String = "BackColorT
 Private Const cThemeString_FlatBadgesBlue                As String = "BackColorTabs=14803425|FlatBarHeight=0|FlatBorderColor=-2147483633|FlatBorderMode=1|FlatRoundnessTabs=10|FlatTabBodyGap=5|FlatTabBorderColorHighlighted=16101778|FlatTabBorderColorInactive=16237740|FlatTabBorderColorSelectedTab=-2147483630|FlatTabsSeparationLineColor=-2147483633|ForeColorSelectedTab=16777215|HighlightColor=16641253|HighlightColorSelectedTab=15426341|HighlightMode=12804|HighlightModeSelectedTab=4116|Style=3|TabMousePointerHand=-1|TabSeparation=4"
 Private Const cThemeString_FlatBadgesCoral               As String = "BackColorTabs=14803425|FlatBarHeight=0|FlatBorderColor=-2147483633|FlatBorderMode=1|FlatRoundnessTabs=10|FlatTabBodyGap=5|FlatTabBorderColorHighlighted=8823008|FlatTabBorderColorInactive=10729448|FlatTabBorderColorSelectedTab=-2147483630|FlatTabsSeparationLineColor=-2147483633|ForeColorSelectedTab=16777215|HighlightColor=14870776|HighlightColorSelectedTab=803266|HighlightMode=12804|HighlightModeSelectedTab=4116|Style=3|TabMousePointerHand=-1|TabSeparation=4"
 Private Const cThemeString_FlatBadgesGraphite            As String = "BackColorTabs=14803425|FlatBarHeight=0|FlatBorderColor=-2147483633|FlatBorderMode=1|FlatRoundnessTabs=10|FlatTabBodyGap=5|FlatTabBorderColorHighlighted=11051163|FlatTabBorderColorInactive=12433331|FlatTabBorderColorSelectedTab=-2147483630|FlatTabsSeparationLineColor=-2147483633|ForeColorSelectedTab=16777215|HighlightColor=15395047|HighlightColorSelectedTab=5325111|HighlightMode=12804|HighlightModeSelectedTab=4116|Style=3|TabMousePointerHand=-1|TabSeparation=4"
+Private Const cThemeString_FlatIndicatorMint              As String = "BackColorSelectedTab=16777215|BackColorTabs=16777215|FlatBarColorHighlighted=13684944|FlatBarColorInactive=16777215|FlatBarColorSelectedTab=4030485|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBodySeparationLineColor=14869218|FlatBorderColor=14869218|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=16777215|ForeColor=2105376|ForeColorHighlighted=2105376|ForeColorSelectedTab=4030485|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1"
+Private Const cThemeString_FlatIndicatorBlue              As String = "BackColorSelectedTab=16777215|BackColorTabs=16777215|FlatBarColorHighlighted=13684944|FlatBarColorInactive=16777215|FlatBarColorSelectedTab=13061394|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBodySeparationLineColor=14869218|FlatBorderColor=14869218|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=16777215|ForeColor=2105376|ForeColorHighlighted=2105376|ForeColorSelectedTab=13061394|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1"
+Private Const cThemeString_FlatIndicatorCoral             As String = "BackColorSelectedTab=16777215|BackColorTabs=16777215|FlatBarColorHighlighted=13684944|FlatBarColorInactive=16777215|FlatBarColorSelectedTab=803266|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBodySeparationLineColor=14869218|FlatBorderColor=14869218|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=16777215|ForeColor=2105376|ForeColorHighlighted=2105376|ForeColorSelectedTab=803266|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1"
+Private Const cThemeString_FlatIndicatorGraphite          As String = "BackColorSelectedTab=16777215|BackColorTabs=16777215|FlatBarColorHighlighted=13684944|FlatBarColorInactive=16777215|FlatBarColorSelectedTab=5325111|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBodySeparationLineColor=14869218|FlatBorderColor=14869218|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=16777215|ForeColor=2105376|ForeColorHighlighted=2105376|ForeColorSelectedTab=5325111|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1"
+Private Const cThemeString_FlatIndicatorDark              As String = "BackColorSelectedTab=3355179|BackColorTabs=3355179|FlatBarColorHighlighted=6908265|FlatBarColorInactive=3355179|FlatBarColorSelectedTab=15924833|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBodySeparationLineColor=4603450|FlatBorderColor=4603450|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=3355179|ForeColor=15592168|ForeColorHighlighted=15592168|ForeColorSelectedTab=15924833|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1"
+Private Const cThemeString_FlatUnderlineMint             As String = "BackColorSelectedTab=-2|FlatBarColorInactive=-2|FlatBarColorSelectedTab=4030485|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBorderMode=2|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=-2|ForeColorSelectedTab=4030485|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1|TabPaddingWidth=12|TabWidthStyle=8"
+Private Const cThemeString_FlatUnderlineBlue             As String = "BackColorSelectedTab=-2|FlatBarColorInactive=-2|FlatBarColorSelectedTab=13061394|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBorderMode=2|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=-2|ForeColorSelectedTab=13061394|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1|TabPaddingWidth=12|TabWidthStyle=8"
+Private Const cThemeString_FlatUnderlineCoral            As String = "BackColorSelectedTab=-2|FlatBarColorInactive=-2|FlatBarColorSelectedTab=803266|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBorderMode=2|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=-2|ForeColorSelectedTab=803266|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1|TabPaddingWidth=12|TabWidthStyle=8"
+Private Const cThemeString_FlatUnderlineGraphite         As String = "BackColorSelectedTab=-2|FlatBarColorInactive=-2|FlatBarColorSelectedTab=5325111|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBorderMode=2|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=-2|ForeColorSelectedTab=5325111|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1|TabPaddingWidth=12|TabWidthStyle=8"
+Private Const cThemeString_FlatUnderlineDark             As String = "BackColorSelectedTab=-2|BackColorTabs=3355179|FlatBarColorHighlighted=6908265|FlatBarColorInactive=-2|FlatBarColorSelectedTab=15924833|FlatBarHeight=4|FlatBarInset=10|FlatBarPosition=1|FlatBarRoundness=2|FlatBodySeparationLineColor=4603450|FlatBorderMode=2|FlatRoundnessBottom=0|FlatRoundnessTop=0|FlatTabsSeparationLineColor=-2|ForeColor=15592168|ForeColorHighlighted=15592168|ForeColorSelectedTab=15924833|HighlightMode=64|HighlightModeSelectedTab=64|Style=3|TabMousePointerHand=-1|TabPaddingWidth=12|TabWidthStyle=8"
 
 ' Not cached: the IDE can close a project and open another in the same process
 Private Function ClientProjectFolder() As String
@@ -378,7 +388,11 @@ Public Sub CopyControlProperties(nCtlSrc As NewTab, nCtlDest As NewTab, Optional
         If nCtlSrc.BackColor_IsFromAmbient Then nCtlDest.BackColor = -1 Else nCtlDest.BackColor = nCtlSrc.BackColor
     End If
     If nCtlSrc.BackColorTabs_IsFromAmbient Then nCtlDest.BackColorTabs = -1 Else nCtlDest.BackColorTabs = nCtlSrc.BackColorTabs
-    If Not nCtlSrc.BackColorSelectedTab_IsAutomatic Then nCtlDest.BackColorSelectedTab = nCtlSrc.BackColorSelectedTab
+    If nCtlSrc.BackColorSelectedTab_SameAsTabs Then
+        nCtlDest.BackColorSelectedTab = ntColorSameAsTabs
+    ElseIf Not nCtlSrc.BackColorSelectedTab_IsAutomatic Then
+        nCtlDest.BackColorSelectedTab = nCtlSrc.BackColorSelectedTab
+    End If
      
     If nCtlSrc.ForeColor_IsFromAmbient Then nCtlDest.ForeColor = -1 Else nCtlDest.ForeColor = nCtlSrc.ForeColor
     
@@ -410,8 +424,16 @@ Public Sub CopyControlProperties(nCtlSrc As NewTab, nCtlDest As NewTab, Optional
     End If
      
     nCtlDest.FlatBarColorSelectedTab = nCtlSrc.FlatBarColorSelectedTab
-    If Not nCtlSrc.FlatBarColorInactive_IsAutomatic Then nCtlDest.FlatBarColorInactive = nCtlSrc.FlatBarColorInactive
-    If Not nCtlSrc.FlatTabsSeparationLineColor_IsAutomatic Then nCtlDest.FlatTabsSeparationLineColor = nCtlSrc.FlatTabsSeparationLineColor
+    If nCtlSrc.FlatBarColorInactive_SameAsTabs Then
+        nCtlDest.FlatBarColorInactive = ntColorSameAsTabs
+    ElseIf Not nCtlSrc.FlatBarColorInactive_IsAutomatic Then
+        nCtlDest.FlatBarColorInactive = nCtlSrc.FlatBarColorInactive
+    End If
+    If nCtlSrc.FlatTabsSeparationLineColor_SameAsTabs Then
+        nCtlDest.FlatTabsSeparationLineColor = ntColorSameAsTabs
+    ElseIf Not nCtlSrc.FlatTabsSeparationLineColor_IsAutomatic Then
+        nCtlDest.FlatTabsSeparationLineColor = nCtlSrc.FlatTabsSeparationLineColor
+    End If
     If Not nCtlSrc.FlatBodySeparationLineColor_IsAutomatic Then nCtlDest.FlatBodySeparationLineColor = nCtlSrc.FlatBodySeparationLineColor
     If Not nCtlSrc.FlatBorderColor_IsAutomatic Then nCtlDest.FlatBorderColor = nCtlSrc.FlatBorderColor
     If Not nCtlSrc.FlatBarColorHighlighted_IsAutomatic Then nCtlDest.FlatBarColorHighlighted = nCtlSrc.FlatBarColorHighlighted
@@ -431,6 +453,8 @@ Public Sub CopyControlProperties(nCtlSrc As NewTab, nCtlDest As NewTab, Optional
     nCtlDest.FlatBarHeight = nCtlSrc.FlatBarHeight
     nCtlDest.FlatBarGripHeight = nCtlSrc.FlatBarGripHeight
     nCtlDest.FlatTabBodyGap = nCtlSrc.FlatTabBodyGap
+    nCtlDest.FlatBarInset = nCtlSrc.FlatBarInset
+    nCtlDest.FlatBarRoundness = nCtlSrc.FlatBarRoundness
     nCtlDest.FlatBodySeparationLineHeight = nCtlSrc.FlatBodySeparationLineHeight
     nCtlDest.TabSeparation = nCtlSrc.TabSeparation
     nCtlDest.TabPaddingWidth = nCtlSrc.TabPaddingWidth
@@ -597,8 +621,13 @@ Public Sub ApplyThemeToControl(ByRef nThemeData As Collection, nCtl As NewTab, n
     mAuxAmbientForeColor = nAmbientForeColor
     Set mAuxThemeData = nThemeData
     
+    ' What a property refuses is skipped and stays at its default, so reading the theme back gives
+    ' the string as applied. Every condition below goes through PropertyExists, which cannot fail:
+    ' an error raised in a block If condition would enter the block
+    On Error Resume Next
     iRedraw = nCtl.Redraw
     nCtl.Redraw = False
+    nCtl.ApplyingTheme = True
     nCtl.SetDefaultPropertyValuesForThemedProperties True
     
     If PropertyExists("ForeColor") Then nCtl.ForeColor = GetPropertyValue("ForeColor")
@@ -734,6 +763,10 @@ Public Sub ApplyThemeToControl(ByRef nThemeData As Collection, nCtl As NewTab, n
                 nCtl.FlatBarGripHeight = Val(iProp.Value)
             Case "FlatTabBodyGap"
                 nCtl.FlatTabBodyGap = Val(iProp.Value)
+            Case "FlatBarInset"
+                nCtl.FlatBarInset = Val(iProp.Value)
+            Case "FlatBarRoundness"
+                nCtl.FlatBarRoundness = Val(iProp.Value)
             Case "FlatBodySeparationLineHeight"
                 nCtl.FlatBodySeparationLineHeight = Val(iProp.Value)
             Case "TabSeparation"
@@ -770,7 +803,9 @@ Public Sub ApplyThemeToControl(ByRef nThemeData As Collection, nCtl As NewTab, n
                 nCtl.TabMousePointerHand = CBool(Val(iProp.Value))
         End Select
     Next
+    nCtl.ApplyingTheme = False
     nCtl.Redraw = iRedraw
+    Err.Clear
 End Sub
 
 ' No ambient parameters on purpose: nothing in here compares against the container
@@ -822,6 +857,8 @@ Public Function GetThemeStringFromControl(nCtl As NewTab, Optional nHash As Stri
         If nCtl.FlatBarHeight <> cPropDef_FlatBarHeight Then AddPropStrToArray iPropsStr, c, "FlatBarHeight", nCtl.FlatBarHeight
         If nCtl.FlatBarGripHeight <> cPropDef_FlatBarGripHeight Then AddPropStrToArray iPropsStr, c, "FlatBarGripHeight", nCtl.FlatBarGripHeight
         If nCtl.FlatTabBodyGap <> cPropDef_FlatTabBodyGap Then AddPropStrToArray iPropsStr, c, "FlatTabBodyGap", nCtl.FlatTabBodyGap
+        If nCtl.FlatBarInset <> cPropDef_FlatBarInset Then AddPropStrToArray iPropsStr, c, "FlatBarInset", nCtl.FlatBarInset
+        If nCtl.FlatBarRoundness <> cPropDef_FlatBarRoundness Then AddPropStrToArray iPropsStr, c, "FlatBarRoundness", nCtl.FlatBarRoundness
         If nCtl.FlatBodySeparationLineHeight <> cPropDef_FlatBodySeparationLineHeight Then AddPropStrToArray iPropsStr, c, "FlatBodySeparationLineHeight", nCtl.FlatBodySeparationLineHeight
         If nCtl.FlatRoundnessTop <> cPropDef_FlatRoundnessTop Then AddPropStrToArray iPropsStr, c, "FlatRoundnessTop", Val(Str$(nCtl.FlatRoundnessTop))
         If nCtl.FlatRoundnessBottom <> cPropDef_FlatRoundnessBottom Then AddPropStrToArray iPropsStr, c, "FlatRoundnessBottom", Val(Str$(nCtl.FlatRoundnessBottom))
@@ -840,7 +877,9 @@ Public Function GetThemeStringFromControl(nCtl As NewTab, Optional nHash As Stri
     If Not nCtl.BackColorTabs_IsFromAmbient Then
         AddPropStrToArray iPropsStr, c, "BackColorTabs", nCtl.BackColorTabs
     End If
-    If Not nCtl.BackColorSelectedTab_IsAutomatic Then
+    If nCtl.BackColorSelectedTab_SameAsTabs Then
+        AddPropStrToArray iPropsStr, c, "BackColorSelectedTab", ntColorSameAsTabs
+    ElseIf Not nCtl.BackColorSelectedTab_IsAutomatic Then
         AddPropStrToArray iPropsStr, c, "BackColorSelectedTab", nCtl.BackColorSelectedTab
     End If
     If Not nCtl.ForeColorSelectedTab_IsAutomatic Then
@@ -909,10 +948,14 @@ Public Function GetThemeStringFromControl(nCtl As NewTab, Optional nHash As Stri
     End If
     
     If nCtl.Style = ntStyleFlat Then
-        If Not nCtl.FlatBarColorInactive_IsAutomatic Then
+        If nCtl.FlatBarColorInactive_SameAsTabs Then
+            AddPropStrToArray iPropsStr, c, "FlatBarColorInactive", ntColorSameAsTabs
+        ElseIf Not nCtl.FlatBarColorInactive_IsAutomatic Then
             AddPropStrToArray iPropsStr, c, "FlatBarColorInactive", nCtl.FlatBarColorInactive
         End If
-        If Not nCtl.FlatTabsSeparationLineColor_IsAutomatic Then
+        If nCtl.FlatTabsSeparationLineColor_SameAsTabs Then
+            AddPropStrToArray iPropsStr, c, "FlatTabsSeparationLineColor", ntColorSameAsTabs
+        ElseIf Not nCtl.FlatTabsSeparationLineColor_IsAutomatic Then
             AddPropStrToArray iPropsStr, c, "FlatTabsSeparationLineColor", nCtl.FlatTabsSeparationLineColor
         End If
         If Not nCtl.FlatBodySeparationLineColor_IsAutomatic Then
@@ -1063,6 +1106,16 @@ Private Sub LoadDefaultThemes()
     AddDefaultTheme "Badges Blue", cThemeString_FlatBadgesBlue
     AddDefaultTheme "Badges Coral", cThemeString_FlatBadgesCoral
     AddDefaultTheme "Badges Graphite", cThemeString_FlatBadgesGraphite
+    AddDefaultTheme "Indicator Mint", cThemeString_FlatIndicatorMint
+    AddDefaultTheme "Indicator Blue", cThemeString_FlatIndicatorBlue
+    AddDefaultTheme "Indicator Coral", cThemeString_FlatIndicatorCoral
+    AddDefaultTheme "Indicator Graphite", cThemeString_FlatIndicatorGraphite
+    AddDefaultTheme "Indicator Dark", cThemeString_FlatIndicatorDark
+    AddDefaultTheme "Underline Mint", cThemeString_FlatUnderlineMint
+    AddDefaultTheme "Underline Blue", cThemeString_FlatUnderlineBlue
+    AddDefaultTheme "Underline Coral", cThemeString_FlatUnderlineCoral
+    AddDefaultTheme "Underline Graphite", cThemeString_FlatUnderlineGraphite
+    AddDefaultTheme "Underline Dark", cThemeString_FlatUnderlineDark
 End Sub
 
 Private Sub AddDefaultTheme(nName As String, nThemeString As String)

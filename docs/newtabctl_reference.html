@@ -83,7 +83,7 @@ header a:visited {
 Beyond SSTab, it adds:<br>
 - Five styles (<a href="#Style-Property">Style</a>): the two of SSTab (tabbed dialog and property page), TabStrip, Flat and Windows (drawn with the Windows visual styles).<br>
 - Twelve tab orientations (<a href="#TabOrientation-Property">TabOrientation</a>), including tabs at the right or bottom end of a side, and side tabs with horizontal captions.<br>
-- Themes (<a href="#Theme-Property">Theme</a>): named sets of appearance settings. 83 are built in, and custom themes can be saved to a file, to the registry or to the form.<br>
+- Themes (<a href="#Theme-Property">Theme</a>): named sets of appearance settings. 93 are built in, and custom themes can be saved to a file, to the registry or to the form.<br>
 - Two TDI modes (<a href="#TDIMode-Property">TDIMode</a>), "Tabbed Document Interface": one where each tab is a copy of a set of controls, and one where each tab hosts a form, like a tabbed MDI.<br>
 - Close buttons (<a href="#CloseButton-Property">CloseButton</a>), a new tab button (<a href="#NewTabButton-Property">NewTabButton</a>), and a scrolling tab strip with a tab list (<a href="#TabsOverflow-Property">TabsOverflow</a>).<br>
 - Tab reordering by dragging (<a href="#CanReorderTabs-Property">CanReorderTabs</a>).<br>
@@ -177,7 +177,9 @@ The properties without an index that refer to one tab, like <a href="#Caption-Pr
 <li class="toc1"><a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a><br>
 <li class="toc1"><a href="#FlatBarGripHeight-Property">FlatBarGripHeight</a><br>
 <li class="toc1"><a href="#FlatBarHeight-Property">FlatBarHeight</a><br>
+<li class="toc1"><a href="#FlatBarInset-Property">FlatBarInset</a><br>
 <li class="toc1"><a href="#FlatBarPosition-Property">FlatBarPosition</a><br>
+<li class="toc1"><a href="#FlatBarRoundness-Property">FlatBarRoundness</a><br>
 <li class="toc1"><a href="#FlatBodySeparationLineColor-Property">FlatBodySeparationLineColor</a><br>
 <li class="toc1"><a href="#FlatBodySeparationLineHeight-Property">FlatBodySeparationLineHeight</a><br>
 <li class="toc1"><a href="#FlatBorderColor-Property">FlatBorderColor</a><br>
@@ -262,6 +264,7 @@ The properties without an index that refer to one tab, like <a href="#Caption-Pr
 <li class="toc1"><a href="#StripButtonsFont-Property">StripButtonsFont</a><br>
 <li class="toc1"><a href="#StripButtonsRow-Property">StripButtonsRow</a><br>
 <li class="toc1"><a href="#StripEndFreeSpace-Property">StripEndFreeSpace</a><br>
+<li class="toc1"><a href="#StripStartFreeSpace-Property">StripStartFreeSpace</a><br>
 <li class="toc1"><a href="#Style-Property">Style</a><br>
 <li class="toc1"><a href="#SubclassingMethod-Property">SubclassingMethod</a><br>
 <li class="toc1"><a href="#Tab-Property">Tab</a><br>
@@ -312,6 +315,7 @@ The properties without an index that refer to one tab, like <a href="#Caption-Pr
 <li class="toc1"><a href="#TDINewTabCaption-Property">TDINewTabCaption</a><br>
 <li class="toc1"><a href="#Theme-Property">Theme</a><br>
 <li class="toc1"><a href="#Themes-Property">Themes</a><br>
+<li class="toc1"><a href="#ThemeString-Property">ThemeString</a><br>
 <li class="toc1"><a href="#ToolTipText-Property">ToolTipText</a><br>
 <li class="toc1"><a href="#Top-Property">Top</a><br>
 <li class="toc1"><a href="#UseMaskColor-Property">UseMaskColor</a><br>
@@ -335,7 +339,6 @@ The properties without an index that refer to one tab, like <a href="#Caption-Pr
 <li class="toc1"><a href="#GetTabsOrder-Method">GetTabsOrder</a><br>
 <li class="toc1"><a href="#GetTabTop-Method">GetTabTop</a><br>
 <li class="toc1"><a href="#GetTabWidth-Method">GetTabWidth</a><br>
-<li class="toc1"><a href="#GetThemeData-Method">GetThemeData</a><br>
 <li class="toc1"><a href="#IsThemed-Method">IsThemed</a><br>
 <li class="toc1"><a href="#Move-Method">Move</a><br>
 <li class="toc1"><a href="#MoveTab-Method">MoveTab</a><br>
@@ -346,7 +349,6 @@ The properties without an index that refer to one tab, like <a href="#Caption-Pr
 <li class="toc1"><a href="#SelectTab-Method">SelectTab</a><br>
 <li class="toc1"><a href="#SetFocus-Method">SetFocus</a><br>
 <li class="toc1"><a href="#SetTabsOrder-Method">SetTabsOrder</a><br>
-<li class="toc1"><a href="#SetThemeData-Method">SetThemeData</a><br>
 <li class="toc1"><a href="#ShowWhatsThis-Method">ShowWhatsThis</a><br>
 <li class="toc1"><a href="#TDIGetFormHwndByTab-Method">TDIGetFormHwndByTab</a><br>
 <li class="toc1"><a href="#TDIGetTabByFormHwnd-Method">TDIGetTabByFormHwnd</a><br>
@@ -444,6 +446,7 @@ With <a href="#BackStyle-Property">BackStyle</a> set to transparent, this area i
 <p>Returns or sets the color of the selected tab and of the body (the area where the contained controls are).<br>
 <br>
 While it is not set, it is calculated from <a href="#BackColorTabs-Property">BackColorTabs</a>: the same color, or a variant of it in the Flat style.<br>
+With -2 (<b>ntColorSameAsTabs</b>) it is always the same color as <a href="#BackColorTabs-Property">BackColorTabs</a>, also in the Flat style, and follows it when it changes. -1 (<b>ntColorAutomatic</b>) goes back to the calculated color. Reading it returns the color in use, not -1 or -2 (see <a href="#NTSpecialColorConstants-Enum">NTSpecialColorConstants</a>).<br>
 If <a href="#ChangeControlsBackColor-Property">ChangeControlsBackColor</a> is <b>True</b>, the contained controls that have this color as their <b>BackColor</b> follow it when it changes.<br>
 While the tabs are drawn with the Windows visual styles, the body and the selected tab are painted by Windows and this color is not used for them.<br>
 <br>
@@ -779,18 +782,20 @@ For the orientations with the tabs at the top or bottom, it is a horizontal posi
 <p>Type: <b>Long</b></p>
 <h3>Description:</h3>
 <p>Returns or sets the color of the bar of a tab under the mouse, in the Flat style.<br>
-While it is not set, it is a tint of <a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a>: that color mixed at 60% with <a href="#BackColorTabs-Property">BackColorTabs</a>.<br>
+While it is not set, it is a tint of <a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a>: that color mixed at 60% with <a href="#BackColorTabs-Property">BackColorTabs</a>. A tab with a bar color of its own for the selected state (<a href="#TabCustomColor-Property">TabCustomColor</a> with <b>ntCCFlatBarColorSelectedTab</b>) gets the tint of that color, the one it will have when it is selected.<br>
 The bar is shown when <a href="#HighlightMode-Property">HighlightMode</a> has the <b>ntHLFlatBar</b> flag.<br>
 <br>
 <h3>See Also:</h3><a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a> property<br>
 <a href="#FlatBarColorInactive-Property">FlatBarColorInactive</a> property<br>
 <a href="#FlatBarHeight-Property">FlatBarHeight</a> property<br>
-<a href="#HighlightMode-Property">HighlightMode</a> property</p><br>
+<a href="#HighlightMode-Property">HighlightMode</a> property<br>
+<a href="#TabCustomColor-Property">TabCustomColor</a> property</p><br>
 <a name="FlatBarColorInactive-Property" /><h2><p class"section">FlatBarColorInactive Property</p></h2></a>
 <p>Type: <b>Long</b></p>
 <h3>Description:</h3>
 <p>Returns or sets the color of the bar of the inactive tabs, in the Flat style.<br>
-The inactive tabs show a bar when <a href="#HighlightMode-Property">HighlightMode</a> has the <b>ntHLFlatBar</b> flag. Some themes hide it by giving it the background color of the tabs.<br>
+The inactive tabs show a bar when <a href="#HighlightMode-Property">HighlightMode</a> has the <b>ntHLFlatBar</b> flag.<br>
+With -2 (<b>ntColorSameAsTabs</b>) the bar has the background color of each tab, also of a tab with a color of its own (<a href="#TabCustomColor-Property">TabCustomColor</a>), so it is not seen, and it follows that color when it changes. -1 (<b>ntColorAutomatic</b>) goes back to the automatic color. Reading it returns the color in use, not -1 or -2 (see <a href="#NTSpecialColorConstants-Enum">NTSpecialColorConstants</a>).<br>
 <br>
 <h3>See Also:</h3><a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a> property<br>
 <a href="#FlatBarColorHighlighted-Property">FlatBarColorHighlighted</a> property<br>
@@ -825,6 +830,16 @@ The value is scaled by the DPI. It can be from 0 to 15; the default is 3.<br>
 <h3>See Also:</h3><a href="#FlatBarPosition-Property">FlatBarPosition</a> property<br>
 <a href="#FlatBarGripHeight-Property">FlatBarGripHeight</a> property<br>
 <a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a> property</p><br>
+<a name="FlatBarInset-Property" /><h2><p class"section">FlatBarInset Property</p></h2></a>
+<p>Type: <b>Long</b></p>
+<h3>Description:</h3>
+<p>Returns or sets how far, in pixels, the bar of the tabs is kept from each end of the tab in the Flat style, so that the bar is shorter than the tab. The highlight background still covers the whole tab.<br>
+The value is scaled by the DPI. It can be from 0 to 50; the default is 0, the bar from end to end. The bar is never shorter than one pixel.<br>
+The distance is measured along the side of the tab where the bar is, so in the orientations at the left or the right it is vertical. Where the bar no longer reaches, the tab shows the edge it has without a bar.<br>
+Unlike <a href="#TabSeparation-Property">TabSeparation</a>, it doesn't leave space between the tabs without the highlight.<br>
+<br>
+<h3>See Also:</h3><a href="#FlatBarRoundness-Property">FlatBarRoundness</a> property<br>
+<a href="#FlatBarHeight-Property">FlatBarHeight</a> property</p><br>
 <a name="FlatBarPosition-Property" /><h2><p class"section">FlatBarPosition Property</p></h2></a>
 <p>Type: <b><a href="#NTFlatBarPositionConstants-Enum">NTFlatBarPositionConstants</a></b></p>
 <h3>Description:</h3>
@@ -833,6 +848,16 @@ Top and bottom are as seen with the tabs at the top; in the other orientations t
 <br>
 <h3>See Also:</h3><a href="#FlatBarHeight-Property">FlatBarHeight</a> property<br>
 <a href="#FlatBarColorSelectedTab-Property">FlatBarColorSelectedTab</a> property</p><br>
+<a name="FlatBarRoundness-Property" /><h2><p class"section">FlatBarRoundness Property</p></h2></a>
+<p>Type: <b>Long</b></p>
+<h3>Description:</h3>
+<p>Returns or sets the radius, in pixels, of the ends of the bar of the tabs in the Flat style.<br>
+The value is scaled by the DPI. It can be from 0 to 15, and is limited to half of the height of the bar, which gives fully round ends. With 0 (the default) the ends are square, and only the corners of the tab cut them.<br>
+It is meant mainly for a bar shorter than the tab, with <a href="#FlatBarInset-Property">FlatBarInset</a>, but it also works with a bar from end to end.<br>
+<br>
+<h3>See Also:</h3><a href="#FlatBarInset-Property">FlatBarInset</a> property<br>
+<a href="#FlatBarHeight-Property">FlatBarHeight</a> property<br>
+<a href="#FlatRoundnessTabs-Property">FlatRoundnessTabs</a> property</p><br>
 <a name="FlatBodySeparationLineColor-Property" /><h2><p class"section">FlatBodySeparationLineColor Property</p></h2></a>
 <p>Type: <b>Long</b></p>
 <h3>Description:</h3>
@@ -846,13 +871,16 @@ Top and bottom are as seen with the tabs at the top; in the other orientations t
 <p>Returns or sets the height, in pixels, of the line between the tabs and the body, in the Flat style. 0 draws no line.<br>
 The value is scaled by the DPI, except a height of 1, which stays one pixel at any DPI. It can be from 0 to 50; the default is 1.<br>
 With a value other than 1 the top corners of the body are square. With 0, they are rounded only under a tab whose bottom is closed, so the side of the body doesn't end in the air.<br>
+With <a href="#FlatBorderMode-Property">FlatBorderMode</a> set to <b>ntBorderNone</b>, the line runs along the whole control, also under the selected tab.<br>
 <br>
 <h3>See Also:</h3><a href="#FlatBodySeparationLineColor-Property">FlatBodySeparationLineColor</a> property<br>
-<a href="#FlatRoundnessTop-Property">FlatRoundnessTop</a> property</p><br>
+<a href="#FlatRoundnessTop-Property">FlatRoundnessTop</a> property<br>
+<a href="#FlatBorderMode-Property">FlatBorderMode</a> property</p><br>
 <a name="FlatBorderColor-Property" /><h2><p class"section">FlatBorderColor Property</p></h2></a>
 <p>Type: <b>Long</b></p>
 <h3>Description:</h3>
 <p>Returns or sets the color of the border in the Flat style.<br>
+It is not used with <a href="#FlatBorderMode-Property">FlatBorderMode</a> set to <b>ntBorderNone</b>.<br>
 <br>
 <h3>See Also:</h3><a href="#FlatBorderMode-Property">FlatBorderMode</a> property<br>
 <a href="#FlatBodySeparationLineColor-Property">FlatBodySeparationLineColor</a> property</p><br>
@@ -864,10 +892,12 @@ With a value other than 1 the top corners of the body are square. With 0, they a
 Values:<br>
 <b>ntBorderTabs</b> (default): around the body and all the tabs.<br>
 <b>ntBorderSelectedTab</b>: around the body and the selected tab only.<br>
+<b>ntBorderNone</b>: no border. The line between the tabs and the body (<a href="#FlatBodySeparationLineHeight-Property">FlatBodySeparationLineHeight</a>) runs along the whole control, also under the selected tab and where there are no tabs, and the corners of the body on the side of the tabs are square. For no line either, set <a href="#FlatBodySeparationLineHeight-Property">FlatBodySeparationLineHeight</a> to 0.<br>
 <br>
 With <b>ntBorderSelectedTab</b>, when the selected tab or the tab under the mouse is at an end of the front row and rounds its bottom together with the body, the stretch of border under its curve is left open, and what is behind shows there. That is intended.<br>
 <br>
 <h3>See Also:</h3><a href="#FlatBorderColor-Property">FlatBorderColor</a> property<br>
+<a href="#FlatBodySeparationLineHeight-Property">FlatBodySeparationLineHeight</a> property<br>
 <a href="#FlatRoundnessTop-Property">FlatRoundnessTop</a> property</p><br>
 <a name="FlatRoundnessBottom-Property" /><h2><p class"section">FlatRoundnessBottom Property</p></h2></a>
 <p>Type: <b>Long</b></p>
@@ -895,7 +925,7 @@ With several rows of tabs, without perspective and with this value at 0, the end
 <p>Type: <b>Long</b></p>
 <h3>Description:</h3>
 <p>Returns or sets the radius, in pixels, of the corners of the body on the side of the tabs, in the Flat style. 0 makes them square.<br>
-The corners are rounded only where no tab covers them.<br>
+The corners are rounded only where no tab covers them. With <a href="#FlatBorderMode-Property">FlatBorderMode</a> set to <b>ntBorderNone</b> they are always square.<br>
 The value is scaled by the DPI. It can be from 0 to 100; the default is 8.<br>
 With rounded corners, <a href="#FitToClientArea-Method">FitToClientArea</a> clips the contained controls to them.<br>
 <br>
@@ -944,6 +974,7 @@ While it is not set, it takes the color of the bar of the selected tab, <a href=
 <p>Type: <b>Long</b></p>
 <h3>Description:</h3>
 <p>Returns or sets the color of the lines between the tabs, in the Flat style.<br>
+With -2 (<b>ntColorSameAsTabs</b>) the lines have the background color of each tab, so they are not seen, and follow that color when it changes. -1 (<b>ntColorAutomatic</b>) goes back to the automatic color. Reading it returns the color in use, not -1 or -2 (see <a href="#NTSpecialColorConstants-Enum">NTSpecialColorConstants</a>).<br>
 <br>
 <h3>See Also:</h3><a href="#FlatBodySeparationLineColor-Property">FlatBodySeparationLineColor</a> property<br>
 <a href="#TabSeparation-Property">TabSeparation</a> property</p><br>
@@ -1287,11 +1318,12 @@ It is one setting for all the tabs, and it applies to bitmaps only: icons have t
 <p>Type: <b>Single</b> (Read only)</p>
 <h3>Description:</h3>
 <p>Returns the minimum width of the control (or height, for the side orientations) needed to show all the tabs in one row, in units of the container.<br>
-It counts the visible tabs and the new tab button.<br>
+It counts the visible tabs and the new tab button, the free spaces at the ends of the strip (<a href="#StripStartFreeSpace-Property">StripStartFreeSpace</a> and <a href="#StripEndFreeSpace-Property">StripEndFreeSpace</a>), and the buttons at the end of the strip.<br>
 <br>
 <h3>See Also:</h3><a href="#EndOfTabs-Property">EndOfTabs</a> property<br>
 <a href="#Rows-Property">Rows</a> property<br>
-<a href="#TabsOverflow-Property">TabsOverflow</a> property</p><br>
+<a href="#TabsOverflow-Property">TabsOverflow</a> property<br>
+<a href="#StripStartFreeSpace-Property">StripStartFreeSpace</a> property</p><br>
 <a name="MouseIcon-Property" /><h2><p class"section">MouseIcon Property</p></h2></a>
 <p>Type: <b>Picture</b></p>
 <h3>Description:</h3>
@@ -1635,10 +1667,24 @@ Values:<br>
 <p>Type: <b>Single</b></p>
 <h3>Description:</h3>
 <p>Returns or sets a space that is left free after the last tab, in units of the container. The tabs don't use it, also when they are stretched to fill the row.<br>
-"After the last tab" is to the right with the tabs at the top, and it follows the orientation and <a href="#RightToLeft-Property">RightToLeft</a>.<br>
+"After the last tab" is to the right with the tabs at the top, and it follows the orientation and <a href="#RightToLeft-Property">RightToLeft</a>. It is after the last tab also in the orientations with the tabs aligned at the other end (<b>ntTabOrientationTopRight</b>, <b>ntTabOrientationBottomRight</b>, <b>ntTabOrientationLeftTop</b> and <b>ntTabOrientationRightBottom</b>).<br>
+A negative value raises error 380. The default is 0.<br>
+If the strip has buttons at its end (close, new tab, list), the free space is outside them, at the edge of the control.<br>
+<br>
+Note: in earlier versions, in those four orientations this space was left before the first tab. For a space there, use <a href="#StripStartFreeSpace-Property">StripStartFreeSpace</a>.<br>
+<br>
+<h3>See Also:</h3><a href="#StripStartFreeSpace-Property">StripStartFreeSpace</a> property<br>
+<a href="#EndOfTabs-Property">EndOfTabs</a> property<br>
+<a href="#MinSizeNeeded-Property">MinSizeNeeded</a> property</p><br>
+<a name="StripStartFreeSpace-Property" /><h2><p class"section">StripStartFreeSpace Property</p></h2></a>
+<p>Type: <b>Single</b></p>
+<h3>Description:</h3>
+<p>Returns or sets a space that is left free before the first tab, in units of the container. The tabs don't use it, also when they are stretched to fill the row; the body keeps its full width.<br>
+"Before the first tab" is to the left with the tabs at the top, and it follows the orientation and <a href="#RightToLeft-Property">RightToLeft</a>. It is before the first tab also in the orientations with the tabs aligned at the other end.<br>
+With several rows it is left in every row. The sheets behind the rows are not shortened by it.<br>
 A negative value raises error 380. The default is 0.<br>
 <br>
-<h3>See Also:</h3><a href="#EndOfTabs-Property">EndOfTabs</a> property<br>
+<h3>See Also:</h3><a href="#StripEndFreeSpace-Property">StripEndFreeSpace</a> property<br>
 <a href="#MinSizeNeeded-Property">MinSizeNeeded</a> property</p><br>
 <a name="Style-Property" /><h2><p class"section">Style Property</p></h2></a>
 <p>Type: <b><a href="#NTStyleConstants-Enum">NTStyleConstants</a></b></p>
@@ -1804,7 +1850,7 @@ Tip: to know the width a tab gets by itself, read it with <a href="#GetTabWidth-
 <a name="TabGeneralFixedWidth-Property" /><h2><p class"section">TabGeneralFixedWidth Property</p></h2></a>
 <p>Type: <b>Single</b></p>
 <h3>Description:</h3>
-<p>Returns or sets the width of all the tabs when <a href="#TabWidthStyle-Property">TabWidthStyle</a> is <b>ntTWGeneralFixedWidth</b> or <b>ntTWGeneralFixedWidthFillRows</b>, in units of the container.<br>
+<p>Returns or sets the width of all the tabs when <a href="#TabWidthStyle-Property">TabWidthStyle</a> is <b>ntTWGeneralFixedWidth</b>, <b>ntTWGeneralFixedWidthFillRows</b> or <b>ntTWGeneralFixedWidthWrap</b>, in units of the container.<br>
 With those styles, <a href="#TabMinWidth-Property">TabMinWidth</a> and <a href="#TabMaxWidth-Property">TabMaxWidth</a> are not used. The tabs that have a <a href="#TabFixedWidth-Property">TabFixedWidth</a> keep theirs.<br>
 It can't be 0: the minimum is 150 twips, and a smaller value raises error 380. The default is 1.25 inches (120 pixels at 96 DPI).<br>
 <br>
@@ -1897,8 +1943,8 @@ A key can't start with a number (error 380), and two tabs can't have the same ke
 <h3>Description:</h3>
 <p>Returns or sets the maximum width of the tabs, in units of the container. 0 (default) means no maximum.<br>
 It applies when the width of the tabs comes from their captions. A caption that doesn't fit is wrapped in two lines if <a href="#WordWrap-Property">WordWrap</a> is <b>True</b>, or cut with an ellipsis if not.<br>
-With <b>ntTWTabStripEmulation</b> and <b>ntTWStretchToFill</b>, the tabs can be wider than this when they are stretched to fill the rows.<br>
-It doesn't apply with <b>ntTWEqualWidth</b>, and setting it then at design time raises error 380. With <b>ntTWGeneralFixedWidth</b> it is not used.<br>
+With <b>ntTWTabStripEmulation</b>, <b>ntTWStretchToFill</b> and <b>ntTWTabCaptionWidthFillRows</b>, the tabs can be wider than this when they are stretched to fill the rows.<br>
+It doesn't apply with <b>ntTWEqualWidth</b>, and setting it then at design time raises error 380. With the three <b>ntTWGeneralFixedWidth</b> styles it is not used.<br>
 The minimum is 150 twips.<br>
 <br>
 <h3>See Also:</h3><a href="#TabMinWidth-Property">TabMinWidth</a> property<br>
@@ -1909,7 +1955,7 @@ The minimum is 150 twips.<br>
 <p>Type: <b>Single</b></p>
 <h3>Description:</h3>
 <p>Returns or sets the minimum width of the tabs, in units of the container. 0 (default) means no minimum.<br>
-It applies when the width of the tabs comes from their captions. It doesn't apply with <b>ntTWEqualWidth</b>, and setting it then at design time raises error 380. With <b>ntTWGeneralFixedWidth</b> it is not used.<br>
+It applies when the width of the tabs comes from their captions. It doesn't apply with <b>ntTWEqualWidth</b>, and setting it then at design time raises error 380. With the three <b>ntTWGeneralFixedWidth</b> styles it is not used.<br>
 If it is greater than <a href="#TabMaxWidth-Property">TabMaxWidth</a>, <a href="#TabMaxWidth-Property">TabMaxWidth</a> is raised to it.<br>
 <br>
 <h3>See Also:</h3><a href="#TabMaxWidth-Property">TabMaxWidth</a> property<br>
@@ -2078,7 +2124,8 @@ A tab without tooltip text shows the <a href="#ToolTipText-Property">ToolTipText
 <p>Type: <b><a href="#NTAnimationSpeedConstants-Enum">NTAnimationSpeedConstants</a></b></p>
 <h3>Description:</h3>
 <p>Returns or sets a value that determines whether the change of tab is shown with a smooth transition effect, and its speed. The default is <b>ntAnimationNone</b>: the new tab is shown at once.<br>
-It works only at run time and when the animations of Windows are turned on.<br>
+The picture of the previous tab fades out over the new one, in 90 ms (<b>ntAnimationFaster</b>) to 700 ms (<b>ntAnimationSlower</b>).<br>
+It works only at run time, when the animations of Windows are turned on and the form is in the foreground.<br>
 <br>
 <h3>See Also:</h3><a href="#HighlightEffect-Property">HighlightEffect</a> property</p><br>
 <a name="TabVisible-Property" /><h2><p class"section">TabVisible Property</p></h2></a>
@@ -2104,9 +2151,11 @@ Values:<br>
 <b>ntTWTabCaptionWidth</b>: each tab is as wide as its caption and icon need, within <a href="#TabMinWidth-Property">TabMinWidth</a> and <a href="#TabMaxWidth-Property">TabMaxWidth</a>. A new row starts every <a href="#TabsPerRow-Property">TabsPerRow</a> tabs. If a row doesn't fit, its tabs are made narrower.<br>
 <b>ntTWTabStripEmulation</b>: like the TabStrip control: each tab as wide as its caption, and when they don't fit in one row, they are distributed evenly in several rows and stretched so that every row fills the width of the control. If they fit in one row, they are not stretched.<br>
 <b>ntTWStretchToFill</b>: like <b>ntTWTabStripEmulation</b>, but a single row is also stretched to fill the width.<br>
-<b>ntTWTabCaptionWidthFillRows</b>: each tab as wide as its caption; when they don't fit in one row a new row is started, without distributing them evenly, so one row can have eight tabs and the next one one. With several rows, each row is stretched to fill the width.<br>
+<b>ntTWTabCaptionWidthFillRows</b>: each tab as wide as its caption; when they don't fit in one row a new row is started, without distributing them evenly, so one row can have eight tabs and the next one one. The rows that are full are stretched to fill the width; the last one is not.<br>
+<b>ntTWTabCaptionWidthWrap</b>: like <b>ntTWTabCaptionWidthFillRows</b>, but no row is stretched: every tab keeps the width of its caption.<br>
 <b>ntTWGeneralFixedWidth</b>: all the tabs have the width of <a href="#TabGeneralFixedWidth-Property">TabGeneralFixedWidth</a>, <a href="#TabsPerRow-Property">TabsPerRow</a> per row.<br>
-<b>ntTWGeneralFixedWidthFillRows</b>: all the tabs start with the width of <a href="#TabGeneralFixedWidth-Property">TabGeneralFixedWidth</a>, and the rows are filled as with <b>ntTWTabCaptionWidthFillRows</b>.<br>
+<b>ntTWGeneralFixedWidthFillRows</b>: all the tabs start with the width of <a href="#TabGeneralFixedWidth-Property">TabGeneralFixedWidth</a>, and the rows are filled as with <b>ntTWTabCaptionWidthFillRows</b>, with the full rows stretched.<br>
+<b>ntTWGeneralFixedWidthWrap</b>: all the tabs have the width of <a href="#TabGeneralFixedWidth-Property">TabGeneralFixedWidth</a>, and the rows are filled as with <b>ntTWTabCaptionWidthWrap</b>, without stretching.<br>
 <br>
 <b>ntTWAuto</b> resolves to:<br>
 - in a TDI mode, or with the new tab button: <b>ntTWTabCaptionWidthFillRows</b>;<br>
@@ -2191,13 +2240,13 @@ The <a href="#TDIBeforeNewTab-Event">TDIBeforeNewTab</a> event can still change 
 A theme is a named set of property settings, mostly of appearance: colors, style, highlight, Flat settings and others. Setting <b>Theme</b> applies those settings once: they are written into the properties, saved with the form like any other setting, and can be changed afterwards. The control doesn't keep a link to the theme.<br>
 Reading <b>Theme</b> returns the name of the theme that matches the current settings, or "Custom" if none matches. So after changing a property of a theme by hand, it returns "Custom".<br>
 The names are not case sensitive. A name that doesn't exist raises error 380.<br>
+To apply settings given as a string, for example a theme that a program keeps on its own, use <a href="#ThemeString-Property">ThemeString</a>.<br>
 <br>
 The fonts, the texts and the colors of the strip buttons are not part of the themes.<br>
 The Themes page of the property pages shows the themes with a preview, and allows to save custom themes to a file, to the registry, or to the form.<br>
 <br>
 <h3>See Also:</h3><a href="#Themes-Property">Themes</a> property<br>
-<a href="#GetThemeData-Method">GetThemeData</a> method<br>
-<a href="#SetThemeData-Method">SetThemeData</a> method<br>
+<a href="#ThemeString-Property">ThemeString</a> property<br>
 <a href="#NewTabThemes-Interface">NewTabThemes</a> object</p><br>
 <a name="Themes-Property" /><h2><p class"section">Themes Property</p></h2></a>
 <p>Type: <b><a href="#NewTabThemes-Interface">NewTabThemes</a></b> (Read only)</p>
@@ -2207,6 +2256,22 @@ Their names can be set in the <a href="#Theme-Property">Theme</a> property.<br>
 <br>
 <h3>See Also:</h3><a href="#Theme-Property">Theme</a> property<br>
 <a href="#NewTabThemes-Interface">NewTabThemes</a> object</p><br>
+<a name="ThemeString-Property" /><h2><p class"section">ThemeString Property</p></h2></a>
+<p>Type: <b>String</b> (Not available at design time)</p>
+<h3>Description:</h3>
+<p>Returns or sets the settings of the theme properties as a String, at run time.<br>
+Setting it works as setting <a href="#Theme-Property">Theme</a>: the theme properties that the string does not name go back to their defaults, and the ones it names are set. Names of properties that are not part of the themes, and values that a property does not accept, are skipped without raising an error; reading <b>ThemeString</b> afterwards gives the string as it was applied.<br>
+Reading it returns the current settings, also when they don't match any theme. The string of a theme of the collection is in the <b>ThemeString</b> property of its <a href="#NewTabTheme-Interface">NewTabTheme</a> object.<br>
+A program that wants its own themes can keep their strings, for example in a file or in its database, and apply them with this property.<br>
+<br>
+<pre>' The Pills theme with another color for the selected tab
+Dim iStr As String
+iStr = NewTab1.Themes("Pills").ThemeString
+NewTab1.ThemeString = iStr & "|HighlightColorSelectedTab=" & CStr(RGB(0, 120, 80))
+</pre><br>
+<br>
+<h3>See Also:</h3><a href="#Theme-Property">Theme</a> property<br>
+<a href="#Themes-Property">Themes</a> property</p><br>
 <a name="ToolTipText-Property" /><h2><p class"section">ToolTipText Property</p></h2></a>
 <p>Type: <b>String</b></p>
 <h3>Description:</h3>
@@ -2434,13 +2499,6 @@ The new tab button is accepted, at the index <a href="#Tabs-Property">Tabs</a>.<
 <a href="#GetTabTop-Method">GetTabTop</a> method<br>
 <a href="#GetTabHeight-Method">GetTabHeight</a> method<br>
 <a href="#TabFixedWidth-Property">TabFixedWidth</a> property</p><br>
-<a name="GetThemeData-Method" /><h2><p class"section">GetThemeData Method</p></h2></a>
-<p><table><tbody>    <tr>    <td>&nbsp&nbspReturn Type:&nbsp&nbsp</td>    <td>&nbsp&nbsp<b>String</b>&nbsp&nbsp</td>    </tr><tr><td>&nbsp</td></tr>    <tr>    <td>&nbsp&nbspNo parameters.&nbsp&nbsp</td>    </tr>  </tbody></table></p>
-<h3>Description:</h3>
-<p>Returns a String with the current settings of the theme properties. It can be applied later, to this or another NewTab, with <a href="#SetThemeData-Method">SetThemeData</a>.<br>
-<br>
-<h3>See Also:</h3><a href="#SetThemeData-Method">SetThemeData</a> method<br>
-<a href="#Theme-Property">Theme</a> property</p><br>
 <a name="IsThemed-Method" /><h2><p class"section">IsThemed Method</p></h2></a>
 <p><table><tbody>    <tr>    <td>&nbsp&nbspReturn Type:&nbsp&nbsp</td>    <td>&nbsp&nbsp<b>Boolean</b>&nbsp&nbsp</td>    </tr><tr><td>&nbsp</td></tr>    <tr>    <td>&nbsp&nbspNo parameters.&nbsp&nbsp</td>    </tr>  </tbody></table></p>
 <h3>Description:</h3>
@@ -2522,13 +2580,6 @@ It is useful when the user may have changed the order of the tabs (<a href="#Can
 <br>
 <h3>See Also:</h3><a href="#GetTabsOrder-Method">GetTabsOrder</a> method<br>
 <a href="#CanReorderTabs-Property">CanReorderTabs</a> property</p><br>
-<a name="SetThemeData-Method" /><h2><p class"section">SetThemeData Method</p></h2></a>
-<p><table><tbody>    <tr>    <td>&nbsp&nbspReturn Type:&nbsp&nbsp</td>    <td>&nbsp&nbspNone.&nbsp&nbsp</td>    </tr><tr><td>&nbsp</td></tr>    <tr>    <td>&nbsp&nbspParameter(s):&nbsp&nbsp</td>    </tr>    <tr>    <td>&nbsp&nbsp    In&nbsp&nbsp</td>    <td>&nbsp&nbspRequired&nbsp&nbsp</td>    <td>&nbsp&nbsp<b>nThemeData</b>&nbsp&nbsp</td>    <td>&nbsp&nbspAs&nbsp&nbsp</td>    <td>&nbsp&nbspString&nbsp&nbsp</td>    </tr>    <tr>    </tr>  </tbody></table></p>
-<h3>Description:</h3>
-<p>Applies the theme settings contained in a String, as returned by <a href="#GetThemeData-Method">GetThemeData</a>.<br>
-<br>
-<h3>See Also:</h3><a href="#GetThemeData-Method">GetThemeData</a> method<br>
-<a href="#Theme-Property">Theme</a> property</p><br>
 <a name="ShowWhatsThis-Method" /><h2><p class"section">ShowWhatsThis Method</p></h2></a>
 <p><table><tbody>    <tr>    <td>&nbsp&nbspReturn Type:&nbsp&nbsp</td>    <td>&nbsp&nbspNone.&nbsp&nbsp</td>    </tr><tr><td>&nbsp</td></tr>    <tr>    <td>&nbsp&nbspNo parameters.&nbsp&nbsp</td>    </tr>  </tbody></table></p>
 <h3>Description:</h3>
@@ -2868,6 +2919,7 @@ The tab is not removed but hidden, so its index is not given: it should not be u
 <a href="#NewTabThemes-Interface">NewTabThemes</a> object</p><br>
 <br><br><br><h1>Properties</h1><br><li class="toc1"><a href="#Custom-Property">Custom</a><br>
 <li class="toc1"><a href="#Name-Property2">Name</a><br>
+<li class="toc1"><a href="#ThemeString-Property2">ThemeString</a><br>
 <br><br><br>
 <a name="Custom-Property" /><h2><p class"section">Custom Property</p></h2></a>
 <p>Type: <b>Boolean</b> (Read only)</p>
@@ -2877,6 +2929,10 @@ The tab is not removed but hidden, so its index is not given: it should not be u
 <p>Type: <b>String</b> (Read only)</p>
 <h3>Description:</h3>
 <p>Returns the name of the theme, the one used in the <a href="#Theme-Property">Theme</a> property.</p><br>
+<a name="ThemeString-Property2" /><h2><p class"section">ThemeString Property</p></h2></a>
+<p>Type: <b>String</b> (Read only)</p>
+<h3>Description:</h3>
+<p>Returns the settings of the theme as a String, in the format that the <b>ThemeString</b> property of the NewTab control takes. It can be changed and applied with that property, without changing the theme.</p><br>
 </body>
 </html>
 <a name="NewTabThemes-Interface"><h1><p class="section">NewTabThemes object</p></h1></a>
@@ -2940,7 +2996,7 @@ It changes only the collection in memory.<br>
 </body>
 </html>
 <a name="Constants"><h1><p class="section">NewTabCtl Enumerations</p></h1></a>
-<li class="toc1"><a href="#LongPtr-Enum">LongPtr</a></li><li class="toc1"><a href="#NTAlignmentConstants-Enum">NTAlignmentConstants</a></li><li class="toc1"><a href="#NTAnimationSpeedConstants-Enum">NTAnimationSpeedConstants</a></li><li class="toc1"><a href="#NTAutoRelocateControlsConstants-Enum">NTAutoRelocateControlsConstants</a></li><li class="toc1"><a href="#NTAutoYesNoConstants-Enum">NTAutoYesNoConstants</a></li><li class="toc1"><a href="#NTBackStyleConstants-Enum">NTBackStyleConstants</a></li><li class="toc1"><a href="#NTCloseButtonPositionConstants-Enum">NTCloseButtonPositionConstants</a></li><li class="toc1"><a href="#NTFindTabMethodConstants-Enum">NTFindTabMethodConstants</a></li><li class="toc1"><a href="#NTFlatBarPositionConstants-Enum">NTFlatBarPositionConstants</a></li><li class="toc1"><a href="#NTFlatBorderModeConstants-Enum">NTFlatBorderModeConstants</a></li><li class="toc1"><a href="#NTHighlightModeFlagsConstants-Enum">NTHighlightModeFlagsConstants</a></li><li class="toc1"><a href="#NTIconAlignmentConstants-Enum">NTIconAlignmentConstants</a></li><li class="toc1"><a href="#NTMousePointerConstants-Enum">NTMousePointerConstants</a></li><li class="toc1"><a href="#NTNewTabButtonPositionConstants-Enum">NTNewTabButtonPositionConstants</a></li><li class="toc1"><a href="#NTOLEDropConstants-Enum">NTOLEDropConstants</a></li><li class="toc1"><a href="#NTScalePicturesForDPIConstants-Enum">NTScalePicturesForDPIConstants</a></li><li class="toc1"><a href="#NTStripButtonsRowConstants-Enum">NTStripButtonsRowConstants</a></li><li class="toc1"><a href="#NTStyleConstants-Enum">NTStyleConstants</a></li><li class="toc1"><a href="#NTSubclassingMethodConstants-Enum">NTSubclassingMethodConstants</a></li><li class="toc1"><a href="#NTTabAppearanceConstants-Enum">NTTabAppearanceConstants</a></li><li class="toc1"><a href="#NTTabCustomColorIDConstants-Enum">NTTabCustomColorIDConstants</a></li><li class="toc1"><a href="#NTTabHeightStyleForHorizontalConstants-Enum">NTTabHeightStyleForHorizontalConstants</a></li><li class="toc1"><a href="#NTTabOrientationConstants-Enum">NTTabOrientationConstants</a></li><li class="toc1"><a href="#NTTabsOverflowConstants-Enum">NTTabsOverflowConstants</a></li><li class="toc1"><a href="#NTTabWidthStyleConstants-Enum">NTTabWidthStyleConstants</a></li><li class="toc1"><a href="#NTTDIFormsIconSizeConstants-Enum">NTTDIFormsIconSizeConstants</a></li><li class="toc1"><a href="#NTTDIModeConstants-Enum">NTTDIModeConstants</a></li><li class="toc1"><a href="#NTTDINewTabTypeConstants-Enum">NTTDINewTabTypeConstants</a></li><br><a name="LongPtr-Enum" /><h2><p class"section">LongPtr</h2></p></h2></a>
+<li class="toc1"><a href="#LongPtr-Enum">LongPtr</a></li><li class="toc1"><a href="#NTAlignmentConstants-Enum">NTAlignmentConstants</a></li><li class="toc1"><a href="#NTAnimationSpeedConstants-Enum">NTAnimationSpeedConstants</a></li><li class="toc1"><a href="#NTAutoRelocateControlsConstants-Enum">NTAutoRelocateControlsConstants</a></li><li class="toc1"><a href="#NTAutoYesNoConstants-Enum">NTAutoYesNoConstants</a></li><li class="toc1"><a href="#NTBackStyleConstants-Enum">NTBackStyleConstants</a></li><li class="toc1"><a href="#NTCloseButtonPositionConstants-Enum">NTCloseButtonPositionConstants</a></li><li class="toc1"><a href="#NTFindTabMethodConstants-Enum">NTFindTabMethodConstants</a></li><li class="toc1"><a href="#NTFlatBarPositionConstants-Enum">NTFlatBarPositionConstants</a></li><li class="toc1"><a href="#NTFlatBorderModeConstants-Enum">NTFlatBorderModeConstants</a></li><li class="toc1"><a href="#NTHighlightModeFlagsConstants-Enum">NTHighlightModeFlagsConstants</a></li><li class="toc1"><a href="#NTIconAlignmentConstants-Enum">NTIconAlignmentConstants</a></li><li class="toc1"><a href="#NTMousePointerConstants-Enum">NTMousePointerConstants</a></li><li class="toc1"><a href="#NTNewTabButtonPositionConstants-Enum">NTNewTabButtonPositionConstants</a></li><li class="toc1"><a href="#NTOLEDropConstants-Enum">NTOLEDropConstants</a></li><li class="toc1"><a href="#NTScalePicturesForDPIConstants-Enum">NTScalePicturesForDPIConstants</a></li><li class="toc1"><a href="#NTSpecialColorConstants-Enum">NTSpecialColorConstants</a></li><li class="toc1"><a href="#NTStripButtonsRowConstants-Enum">NTStripButtonsRowConstants</a></li><li class="toc1"><a href="#NTStyleConstants-Enum">NTStyleConstants</a></li><li class="toc1"><a href="#NTSubclassingMethodConstants-Enum">NTSubclassingMethodConstants</a></li><li class="toc1"><a href="#NTTabAppearanceConstants-Enum">NTTabAppearanceConstants</a></li><li class="toc1"><a href="#NTTabCustomColorIDConstants-Enum">NTTabCustomColorIDConstants</a></li><li class="toc1"><a href="#NTTabHeightStyleForHorizontalConstants-Enum">NTTabHeightStyleForHorizontalConstants</a></li><li class="toc1"><a href="#NTTabOrientationConstants-Enum">NTTabOrientationConstants</a></li><li class="toc1"><a href="#NTTabsOverflowConstants-Enum">NTTabsOverflowConstants</a></li><li class="toc1"><a href="#NTTabWidthStyleConstants-Enum">NTTabWidthStyleConstants</a></li><li class="toc1"><a href="#NTTDIFormsIconSizeConstants-Enum">NTTDIFormsIconSizeConstants</a></li><li class="toc1"><a href="#NTTDIModeConstants-Enum">NTTDIModeConstants</a></li><li class="toc1"><a href="#NTTDINewTabTypeConstants-Enum">NTTDINewTabTypeConstants</a></li><br><a name="LongPtr-Enum" /><h2><p class"section">LongPtr</h2></p></h2></a>
 <p>In VB6, the type of the parameters that hold pointers and handles, like the result of <a href="#GetClientRgn-Method">GetClientRgn</a>. It is a 32 bit Long. It exists so that the same source code also compiles in twinBASIC for 64 bits, where LongPtr is a native type.<br>
 Use a Long variable for these values in VB6.</p><br>
 <table class="table table2">
@@ -3158,6 +3214,11 @@ Use a Long variable for these values in VB6.</p><br>
     <td><b>ntBorderSelectedTab</b> =     </td>
     <td>1    </td>
     <td><a style="color:#0040A0"> ' Around the body and the selected tab only.</a>    </td>
+  </tr>
+  <tr>
+    <td><b>ntBorderNone</b> =     </td>
+    <td>2    </td>
+    <td><a style="color:#0040A0"> ' No border. The line between the tabs and the body runs along the whole control, also under the selected tab.</a>    </td>
   </tr>
 </table>
 <br><a name="NTHighlightModeFlagsConstants-Enum" /><h2><p class"section">NTHighlightModeFlagsConstants</h2></p></h2></a>
@@ -3438,6 +3499,23 @@ The three background values (2, 3 and 4) are not flags: they are the values of a
     <td><b>ntScalePicturesBalanced</b> =     </td>
     <td>3    </td>
     <td><a style="color:#0040A0"> ' Scaled with a balance of both (default).</a>    </td>
+  </tr>
+</table>
+<br><a name="NTSpecialColorConstants-Enum" /><h2><p class"section">NTSpecialColorConstants</h2></p></h2></a>
+<p>Special values for some color properties.<br>
+-1 (<b>ntColorAutomatic</b>) can be set in the color properties that have an automatic value (the ones whose description says what they follow "while it is not set"), to go back to it.<br>
+-2 (<b>ntColorSameAsTabs</b>) is accepted only by <a href="#BackColorSelectedTab-Property">BackColorSelectedTab</a>, <a href="#FlatBarColorInactive-Property">FlatBarColorInactive</a> and <a href="#FlatTabsSeparationLineColor-Property">FlatTabsSeparationLineColor</a>.<br>
+These values are kept in the form and in the themes; reading those three properties returns the color in use.</p><br>
+<table class="table table2">
+  <tr>
+    <td><b>ntColorSameAsTabs</b> =     </td>
+    <td>-2    </td>
+    <td><a style="color:#0040A0"> ' The background color of the tabs, and it follows it when it changes. Only for BackColorSelectedTab, FlatBarColorInactive and FlatTabsSeparationLineColor.</a>    </td>
+  </tr>
+  <tr>
+    <td><b>ntColorAutomatic</b> =     </td>
+    <td>-1    </td>
+    <td><a style="color:#0040A0"> ' The automatic color: the property goes back to the color that the control calculates or inherits.</a>    </td>
   </tr>
 </table>
 <br><a name="NTStripButtonsRowConstants-Enum" /><h2><p class"section">NTStripButtonsRowConstants</h2></p></h2></a>
@@ -3828,7 +3906,7 @@ The three background values (2, 3 and 4) are not flags: they are the values of a
   <tr>
     <td><b>ntTWTabCaptionWidthFillRows</b> =     </td>
     <td>5    </td>
-    <td><a style="color:#0040A0"> ' As wide as the caption, filling each row before starting the next one.</a>    </td>
+    <td><a style="color:#0040A0"> ' As wide as the caption, filling each row before starting the next one. The full rows are stretched.</a>    </td>
   </tr>
   <tr>
     <td><b>ntTWGeneralFixedWidth</b> =     </td>
@@ -3838,7 +3916,17 @@ The three background values (2, 3 and 4) are not flags: they are the values of a
   <tr>
     <td><b>ntTWGeneralFixedWidthFillRows</b> =     </td>
     <td>7    </td>
-    <td><a style="color:#0040A0"> ' All starting with the width of TabGeneralFixedWidth, filling each row before starting the next one.</a>    </td>
+    <td><a style="color:#0040A0"> ' All starting with the width of TabGeneralFixedWidth, filling each row before starting the next one. The full rows are stretched.</a>    </td>
+  </tr>
+  <tr>
+    <td><b>ntTWTabCaptionWidthWrap</b> =     </td>
+    <td>8    </td>
+    <td><a style="color:#0040A0"> ' As wide as the caption, filling each row before starting the next one, without stretching any row.</a>    </td>
+  </tr>
+  <tr>
+    <td><b>ntTWGeneralFixedWidthWrap</b> =     </td>
+    <td>9    </td>
+    <td><a style="color:#0040A0"> ' All with the width of TabGeneralFixedWidth, filling each row before starting the next one, without stretching any row.</a>    </td>
   </tr>
 </table>
 <br><a name="NTTDIFormsIconSizeConstants-Enum" /><h2><p class"section">NTTDIFormsIconSizeConstants</h2></p></h2></a>

@@ -1024,6 +1024,8 @@ Public Enum NTTabWidthStyleConstants
     ntTWTabCaptionWidthFillRows = 5
     ntTWGeneralFixedWidth = 6
     ntTWGeneralFixedWidthFillRows = 7
+    ntTWTabCaptionWidthWrap = 8
+    ntTWGeneralFixedWidthWrap = 9
 End Enum
 
 ' Only applies to the "Horizontal" TabOrientations (LeftHorizontal, RightHorizontal,
@@ -1109,9 +1111,16 @@ Public Enum NTHighlightModeFlagsConstants
     ntHLFlatShapeInactive = 8192
 End Enum
 
+' Special values for the color properties that accept them
+Public Enum NTSpecialColorConstants
+    ntColorAutomatic = -1
+    ntColorSameAsTabs = -2
+End Enum
+
 Public Enum NTFlatBorderModeConstants
     ntBorderTabs = 0
     ntBorderSelectedTab = 1
+    ntBorderNone = 2
 End Enum
 
 Public Enum NTFlatBarPositionConstants
@@ -1702,6 +1711,8 @@ Private mFlatBorderMode As NTFlatBorderModeConstants
 Private mFlatBarHeight As Long
 Private mFlatBarGripHeight As Long
 Private mFlatTabBodyGap As Long
+Private mFlatBarInset As Long
+Private mFlatBarRoundness As Long
 Private WithEvents mThemesCollection As NewTabThemes
 Attribute mThemesCollection.VB_VarHelpID = -1
 Private mCurrentThemeName As String
@@ -1712,6 +1723,7 @@ Private mFlatBodySeparationLineHeight As Long
 Private mSubclassingMethod As NTSubclassingMethodConstants
 Private mOnlySubclassUserControl As Boolean
 Private mStripEndFreeSpace As Single ' internally in Himetric
+Private mStripStartFreeSpace As Single ' internally in Himetric
 Private mUserControlSizeCorrectionsCounter_ScaleWidthNotToResize As Long
 Private mUserControlSizeCorrectionsCounter_ScaleHeightNotToResize As Long
 Private mCaptionAlignment As NTAlignmentConstants
@@ -1969,6 +1981,7 @@ Private mTDILastTabNumber As Long
 Private mTDIControlNames() As String
 Private mTDIControlNames_Count As Long
 Private mInIDE As Boolean
+Private mApplyingTheme As Boolean
 Private mTDIChangingTabCount As Boolean
 Private mSettingTDIMode As Boolean
 Private mTDIAddingNewTab As Boolean
@@ -1978,7 +1991,13 @@ Private mTDIFormCloseFromControl As Boolean
 Private mSetAutoTabHeightPending As Boolean
 Private mDPIScale As Single
 Private mFlatBarGripHeightDPIScaled As Long
+Private mActiveGripOverLine As Boolean
+Private mActiveGripPoints(2) As POINTAPI
+Private mActiveGripColor As Long
 Private mFlatTabBodyGapDPIScaled As Long
+Private mFlatBarInsetDPIScaled As Long
+Private mFlatBarRoundnessDPIScaled As Long
+Private mFlatBarShaped As Boolean
 Private mFlatBarHeightDPIScaled As Long
 Private mFlatBodySeparationLineHeightDPIScaled As Long
 Private mFlatRoundnessTopDPIScaled As Long
@@ -2016,6 +2035,9 @@ Private mTDIModeAlreadySet As Boolean
 Private mHighContrastThemeOn As Boolean
 
 Private mBackColorSelectedTab_IsAutomatic As Boolean
+Private mBackColorSelectedTab_SameAsTabs As Boolean
+Private mFlatBarColorInactive_SameAsTabs As Boolean
+Private mFlatTabsSeparationLineColor_SameAsTabs As Boolean
 Private mFlatBarColorHighlighted_IsAutomatic As Boolean
 Private mFlatBarColorHighlighted_ColorAutomatic As Long
 Private mHighlightColor_IsAutomatic As Boolean
@@ -2051,6 +2073,7 @@ Private mLeftMostTabsLeftPos() As Long
 Private mRightMostTabsRightPos2() As Long
 Private mLeftMostTabsLeftPos2() As Long
 Private mTabWidthStyle2 As NTTabWidthStyleConstants
+Private mFilledRowsStretch As Boolean
 Private mCurrentMousePointerIsHand As Boolean
 Private mHandIconHandle As LongPtr
 Private mDefaultIconFont As StdFont
@@ -3764,7 +3787,7 @@ Attribute TabWidthStyle.VB_ProcData.VB_Invoke_Property = ";Strip"
 End Property
 
 Public Property Let TabWidthStyle(ByVal nValue As NTTabWidthStyleConstants)
-    If nValue < ntTWTabStripEmulation Or nValue > ntTWGeneralFixedWidthFillRows Then
+    If nValue < ntTWTabStripEmulation Or nValue > ntTWGeneralFixedWidthWrap Then
         RaiseError 380, TypeName(Me) ' invalid property value
         Exit Property
     End If
@@ -3778,7 +3801,7 @@ End Property
 
 
 Public Property Get TabGeneralFixedWidth() As Single
-Attribute TabGeneralFixedWidth.VB_Description = "Returns/sets the width of every tab when TabWidthStyle is ntTWGeneralFixedWidth or ntTWGeneralFixedWidthFillRows. TabFixedWidth still takes precedence for the tabs that have it set. This value is in units of the container."
+Attribute TabGeneralFixedWidth.VB_Description = "Returns/sets the width of every tab when TabWidthStyle is ntTWGeneralFixedWidth, ntTWGeneralFixedWidthFillRows or ntTWGeneralFixedWidthWrap. TabFixedWidth still takes precedence for the tabs that have it set. This value is in units of the container."
 Attribute TabGeneralFixedWidth.VB_ProcData.VB_Invoke_Property = "pagNewTabStrip;Strip"
     TabGeneralFixedWidth = FixRoundingError(ToContainerSizeX(mTabGeneralFixedWidth, vbHimetric))
 End Property
@@ -3807,7 +3830,7 @@ End Function
 ' The limits the width clamps work with. The two general fixed styles pin both to
 ' TabGeneralFixedWidth, so TabMinWidth and TabMaxWidth are ignored while they are in effect
 Private Sub GetTabWidthLimitsPixels(ByRef nMinPixels As Long, ByRef nMaxPixels As Long)
-    If (mTabWidthStyle = ntTWGeneralFixedWidth) Or (mTabWidthStyle = ntTWGeneralFixedWidthFillRows) Then
+    If (mTabWidthStyle = ntTWGeneralFixedWidth) Or (mTabWidthStyle = ntTWGeneralFixedWidthFillRows) Or (mTabWidthStyle = ntTWGeneralFixedWidthWrap) Then
         nMaxPixels = pScaleX(mTabGeneralFixedWidth, vbHimetric, vbPixels)
         nMinPixels = nMaxPixels
     Else
@@ -4646,6 +4669,7 @@ End Property
 Public Property Let VisualStyles(ByVal nValue As Boolean)
     Dim iWv As Boolean
     Dim iSavedAutomatic As Boolean
+    Dim iSavedSameAsTabs As Boolean
     Dim iSavedFromAmbient As Boolean
     
     If nValue <> mVisualStyles Then
@@ -4653,6 +4677,7 @@ Public Property Let VisualStyles(ByVal nValue As Boolean)
             ' The two flags belong to the SAVED colours, not to the vbButtonFace that is about to
             ' take their place, so they are put back after the two assignments below.
             iSavedAutomatic = mBackColorSelectedTab_IsAutomatic
+            iSavedSameAsTabs = mBackColorSelectedTab_SameAsTabs
             iSavedFromAmbient = mBackColorTabsIsFromAmbient
             mBackColorTabs_SavedWhileVisualStyles = mBackColorTabs
             mBackColorSelectedTab_SavedWhileVisualStyles = mBackColorSelectedTab
@@ -4660,6 +4685,7 @@ Public Property Let VisualStyles(ByVal nValue As Boolean)
             BackColorSelectedTab = vbButtonFace
             mBackColorTabsIsFromAmbient = iSavedFromAmbient
             mBackColorSelectedTab_IsAutomatic = iSavedAutomatic
+            mBackColorSelectedTab_SameAsTabs = iSavedSameAsTabs
             mBackColorTabsSavingWhileVisualStyles = True
         Else
             If mBackColorTabsSavingWhileVisualStyles Then
@@ -4674,7 +4700,7 @@ Public Property Let VisualStyles(ByVal nValue As Boolean)
                 End If
                 If mBackColorSelectedTab_IsAutomatic Then
                     ' After BackColorTabs, never before: the derivation reads it.
-                    BackColorSelectedTab = -1
+                    BackColorSelectedTab = IIf(mBackColorSelectedTab_SameAsTabs, ntColorSameAsTabs, ntColorAutomatic)
                 Else
                     BackColorSelectedTab = mBackColorSelectedTab_SavedWhileVisualStyles
                 End If
@@ -4756,7 +4782,7 @@ End Property
 
 
 Public Property Get BackColorSelectedTab() As OLE_COLOR
-Attribute BackColorSelectedTab.VB_Description = "Returns/sets the color of the active tab including the tab body."
+Attribute BackColorSelectedTab.VB_Description = "Returns/sets the color of the active tab including the tab body. -1 (ntColorAutomatic) derives it from BackColorTabs; -2 (ntColorSameAsTabs) makes it the same as BackColorTabs."
 Attribute BackColorSelectedTab.VB_ProcData.VB_Invoke_Property = ";Colors"
     If mBackColorTabsSavingWhileVisualStyles Then
         BackColorSelectedTab = mBackColorSelectedTab_SavedWhileVisualStyles
@@ -4767,17 +4793,20 @@ End Property
 
 Public Property Let BackColorSelectedTab(ByVal nValue As OLE_COLOR)
     Dim iAutomatic As Boolean
+    Dim iSameAsTabs As Boolean
     Dim iPrev As Long
     Dim iWv As Boolean
     
-    ' Tested before the validation: IsValidOLE_COLOR rejects -1, the automatic marker
-    iAutomatic = (nValue = -1) Or mSettingBackColorSelectedTabFromBackColorTabs
+    ' Tested before the validation: IsValidOLE_COLOR rejects -1 and -2, the automatic markers
+    iSameAsTabs = (nValue = ntColorSameAsTabs) Or (mSettingBackColorSelectedTabFromBackColorTabs And mBackColorSelectedTab_SameAsTabs)
+    iAutomatic = (nValue = ntColorAutomatic) Or iSameAsTabs Or mSettingBackColorSelectedTabFromBackColorTabs
     If iAutomatic Then
-        nValue = GetAutomaticBackColorSelectedTab
+        nValue = GetAutomaticBackColorSelectedTab(iSameAsTabs)
     End If
-    If (nValue <> IIf(mBackColorTabsSavingWhileVisualStyles, mBackColorSelectedTab_SavedWhileVisualStyles, mBackColorSelectedTab)) Or (iAutomatic <> mBackColorSelectedTab_IsAutomatic) Then
+    If (nValue <> IIf(mBackColorTabsSavingWhileVisualStyles, mBackColorSelectedTab_SavedWhileVisualStyles, mBackColorSelectedTab)) Or (iAutomatic <> mBackColorSelectedTab_IsAutomatic) Or (iSameAsTabs <> mBackColorSelectedTab_SameAsTabs) Then
         If Not IsValidOLE_COLOR(nValue) Then RaiseError 380, TypeName(Me): Exit Property
         mBackColorSelectedTab_IsAutomatic = iAutomatic
+        mBackColorSelectedTab_SameAsTabs = iSameAsTabs
         If mBackColorTabsSavingWhileVisualStyles Then
             mBackColorSelectedTab_SavedWhileVisualStyles = nValue
         Else
@@ -4854,23 +4883,28 @@ End Property
 
 
 Public Property Get FlatBarColorInactive() As OLE_COLOR
-Attribute FlatBarColorInactive.VB_Description = "Returns/sets the color of the bar when a tab is inactive in flat style."
+Attribute FlatBarColorInactive.VB_Description = "Returns/sets the color of the bar when a tab is inactive in flat style. -2 (ntColorSameAsTabs) makes it the same as the background of the tab, so the bar is not seen."
 Attribute FlatBarColorInactive.VB_ProcData.VB_Invoke_Property = ";Colors"
     FlatBarColorInactive = mFlatBarColorInactive
 End Property
 
 Public Property Let FlatBarColorInactive(ByVal nValue As OLE_COLOR)
     Dim iAutomatic As Boolean
+    Dim iSameAsTabs As Boolean
     
-    ' -1 is the only marker. See Let FlatBarColorHighlighted for why it is not deduced
-    iAutomatic = (nValue = -1)
-    If iAutomatic Then
+    ' -1 and -2 are the only markers. See Let FlatBarColorHighlighted for why they are not deduced
+    iSameAsTabs = (nValue = ntColorSameAsTabs)
+    iAutomatic = (nValue = ntColorAutomatic) Or iSameAsTabs
+    If iSameAsTabs Then
+        nValue = mBackColorTabs
+    ElseIf iAutomatic Then
         nValue = mFlatBarColorInactive_ColorAutomatic
     End If
-    If (nValue <> mFlatBarColorInactive) Or (iAutomatic <> mFlatBarColorInactive_IsAutomatic) Then
+    If (nValue <> mFlatBarColorInactive) Or (iAutomatic <> mFlatBarColorInactive_IsAutomatic) Or (iSameAsTabs <> mFlatBarColorInactive_SameAsTabs) Then
         If Not IsValidOLE_COLOR(nValue) Then RaiseError 380, TypeName(Me): Exit Property
         mFlatBarColorInactive = nValue
         mFlatBarColorInactive_IsAutomatic = iAutomatic
+        mFlatBarColorInactive_SameAsTabs = iSameAsTabs
         SetPropertyChanged "FlatBarColorInactive"
         SetColors
         DrawDelayed
@@ -4879,23 +4913,28 @@ End Property
 
 
 Public Property Get FlatTabsSeparationLineColor() As OLE_COLOR
-Attribute FlatTabsSeparationLineColor.VB_Description = "Returns/sets the color of the separation line between tabs in flat style."
+Attribute FlatTabsSeparationLineColor.VB_Description = "Returns/sets the color of the separation line between tabs in flat style. -2 (ntColorSameAsTabs) makes it the same as the background of the tab, so the line is not seen."
 Attribute FlatTabsSeparationLineColor.VB_ProcData.VB_Invoke_Property = ";Colors"
     FlatTabsSeparationLineColor = mFlatTabsSeparationLineColor
 End Property
 
 Public Property Let FlatTabsSeparationLineColor(ByVal nValue As OLE_COLOR)
     Dim iAutomatic As Boolean
+    Dim iSameAsTabs As Boolean
     
-    ' -1 is the only marker. See Let FlatBarColorHighlighted for why it is not deduced
-    iAutomatic = (nValue = -1)
-    If iAutomatic Then
+    ' -1 and -2 are the only markers. See Let FlatBarColorHighlighted for why they are not deduced
+    iSameAsTabs = (nValue = ntColorSameAsTabs)
+    iAutomatic = (nValue = ntColorAutomatic) Or iSameAsTabs
+    If iSameAsTabs Then
+        nValue = mBackColorTabs
+    ElseIf iAutomatic Then
         nValue = mFlatTabsSeparationLineColor_ColorAutomatic
     End If
-    If (nValue <> mFlatTabsSeparationLineColor) Or (iAutomatic <> mFlatTabsSeparationLineColor_IsAutomatic) Then
+    If (nValue <> mFlatTabsSeparationLineColor) Or (iAutomatic <> mFlatTabsSeparationLineColor_IsAutomatic) Or (iSameAsTabs <> mFlatTabsSeparationLineColor_SameAsTabs) Then
         If Not IsValidOLE_COLOR(nValue) Then RaiseError 380, TypeName(Me): Exit Property
         mFlatTabsSeparationLineColor = nValue
         mFlatTabsSeparationLineColor_IsAutomatic = iAutomatic
+        mFlatTabsSeparationLineColor_SameAsTabs = iSameAsTabs
         SetPropertyChanged "FlatTabsSeparationLineColor"
         SetColors
         DrawDelayed
@@ -5494,7 +5533,7 @@ End Property
 
 Public Property Let FlatBorderMode(ByVal nValue As NTFlatBorderModeConstants)
     If nValue <> mFlatBorderMode Then
-        If (nValue < ntBorderTabs) Or (nValue > ntBorderSelectedTab) Then
+        If (nValue < ntBorderTabs) Or (nValue > ntBorderNone) Then
             RaiseError 380, TypeName(Me) ' invalid property value
             Exit Property
         End If
@@ -5564,6 +5603,46 @@ Public Property Let FlatTabBodyGap(ByVal nValue As Long)
         SetDPIScaledValues
         mSetAutoTabHeightPending = True
         SetPropertyChanged "FlatTabBodyGap"
+        DrawDelayed
+    End If
+End Property
+
+
+Public Property Get FlatBarInset() As Long
+Attribute FlatBarInset.VB_Description = "Returns/sets a distance in pixels (scaled by DPI) that the bar of the flat style is kept from each end of the tab, along the side where it is drawn. The highlight background still covers the whole tab. 0 draws it from end to end."
+Attribute FlatBarInset.VB_ProcData.VB_Invoke_Property = "pagNewTabAppearance;Appearance"
+    FlatBarInset = mFlatBarInset
+End Property
+
+Public Property Let FlatBarInset(ByVal nValue As Long)
+    If nValue <> mFlatBarInset Then
+        If (nValue < 0) Or (nValue > 50) Then
+            RaiseError 380, TypeName(Me) ' invalid property value
+            Exit Property
+        End If
+        mFlatBarInset = nValue
+        SetDPIScaledValues
+        SetPropertyChanged "FlatBarInset"
+        DrawDelayed
+    End If
+End Property
+
+
+Public Property Get FlatBarRoundness() As Long
+Attribute FlatBarRoundness.VB_Description = "Returns/sets the radius in pixels (scaled by DPI) of the ends of the bar of the flat style, up to half its height. With 0 the ends are square, cut only by the corners of the tab."
+Attribute FlatBarRoundness.VB_ProcData.VB_Invoke_Property = "pagNewTabAppearance;Appearance"
+    FlatBarRoundness = mFlatBarRoundness
+End Property
+
+Public Property Let FlatBarRoundness(ByVal nValue As Long)
+    If nValue <> mFlatBarRoundness Then
+        If (nValue < 0) Or (nValue > 15) Then
+            RaiseError 380, TypeName(Me) ' invalid property value
+            Exit Property
+        End If
+        mFlatBarRoundness = nValue
+        SetDPIScaledValues
+        SetPropertyChanged "FlatBarRoundness"
         DrawDelayed
     End If
 End Property
@@ -7508,6 +7587,7 @@ Private Sub UserControl_AmbientChanged(PropertyName As String)
         SetPropertyChanged "HighlightTabExtraHeight"
         SetPropertyChanged "HighlightTabCaptionShift"
         SetPropertyChanged "StripEndFreeSpace"
+        SetPropertyChanged "StripStartFreeSpace"
     ElseIf PropertyName = "BackColor" Then
         ' mSettingColorFromAmbient tells the Property Let that this assignment is the
         ' hook firing and not a decision, so it keeps the color following the container
@@ -7698,6 +7778,7 @@ Private Sub UserControl_InitProperties()
     mTab = 0
     
     mStripEndFreeSpace = cPropDef_StripEndFreeSpace
+    mStripStartFreeSpace = cPropDef_StripStartFreeSpace
     mSubclassingMethod = cPropDef_SubclassingMethod
     mNewTabButton = cPropDef_NewTabButton: PropertyChanged "NewTabButton"
     mTDIDefaultTabCaption = cPropDef_TDIDefaultTabCaption
@@ -7882,6 +7963,7 @@ Friend Sub SetDefaultPropertyValuesForThemedProperties(Optional nSetControlsColo
     PropertyChanged "Style"
     mVisualStyles = (mStyle = ntStyleWindows)
     RefreshSystemVisualStylesAvailable
+    mBackColorSelectedTab_SameAsTabs = False
     mBackColorSelectedTab_IsAutomatic = True: mBackColorSelectedTab = GetAutomaticBackColorSelectedTab: PropertyChanged "BackColorSelectedTab"
     mShowFocusRect = cPropDef_ShowFocusRect: PropertyChanged "ShowFocusRect"
     mHighlightEffect = cPropDef_HighlightEffect: PropertyChanged "HighlightEffect"
@@ -7897,8 +7979,8 @@ Friend Sub SetDefaultPropertyValuesForThemedProperties(Optional nSetControlsColo
     mFlatBarColorSelectedTab = cPropDef_FlatBarColorSelectedTab: PropertyChanged "FlatBarColorSelectedTab"
     
     mFlatBarColorHighlighted_IsAutomatic = True: PropertyChanged "FlatBarColorHighlighted"
-    mFlatBarColorInactive_IsAutomatic = True: PropertyChanged "FlatBarColorInactive"
-    mFlatTabsSeparationLineColor_IsAutomatic = True: PropertyChanged "FlatTabsSeparationLineColor"
+    mFlatBarColorInactive_IsAutomatic = True: mFlatBarColorInactive_SameAsTabs = False: PropertyChanged "FlatBarColorInactive"
+    mFlatTabsSeparationLineColor_IsAutomatic = True: mFlatTabsSeparationLineColor_SameAsTabs = False: PropertyChanged "FlatTabsSeparationLineColor"
     mFlatBodySeparationLineColor_IsAutomatic = True: PropertyChanged "FlatBodySeparationLineColor"
     mFlatBorderColor_IsAutomatic = True: PropertyChanged "FlatBorderColor"
     mHighlightColor_IsAutomatic = True: PropertyChanged "HighlightColor"
@@ -7917,6 +7999,8 @@ Friend Sub SetDefaultPropertyValuesForThemedProperties(Optional nSetControlsColo
     mFlatBarHeight = cPropDef_FlatBarHeight: PropertyChanged "FlatBarHeight"
     mFlatBarGripHeight = cPropDef_FlatBarGripHeight: PropertyChanged "FlatBarGripHeight"
     mFlatTabBodyGap = cPropDef_FlatTabBodyGap: PropertyChanged "FlatTabBodyGap"
+    mFlatBarInset = cPropDef_FlatBarInset: PropertyChanged "FlatBarInset"
+    mFlatBarRoundness = cPropDef_FlatBarRoundness: PropertyChanged "FlatBarRoundness"
     mFlatBarPosition = cPropDef_FlatBarPosition: PropertyChanged "FlatBarPosition"
     mHighlightTabExtraHeight = DefaultHighlightTabExtraHeightHimetric: PropertyChanged "HighlightTabExtraHeight"
     mHighlightTabCaptionShift = DefaultHighlightTabCaptionShiftHimetric: PropertyChanged "HighlightTabCaptionShift"
@@ -9112,6 +9196,7 @@ Private Function DragGapSlide(ByVal nCandidate As Long, ByVal nRow As Long, ByVa
     Dim iRowRight As Long
     Dim iExcess As Long
     Dim iRowStart As Long
+    Dim iRowEnd As Long
     Dim iBack As Long
     
     If mTabData(mTab).RowPos = nRow Then Exit Function ' its own row keeps its extent
@@ -9125,16 +9210,17 @@ Private Function DragGapSlide(ByVal nCandidate As Long, ByVal nRow As Long, ByVa
             End If
         End If
     Next
-    iExcess = iRowRight + nAdvance - mBodyWidth
+    iExcess = iRowRight + nAdvance - (mBodyWidth - pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels))
     If iExcess < 1 Then Exit Function
     If iRowRight <= iRowLeft Then Exit Function
     ' A short row anchored at the far end (the last column of RightBottomHorizontal) has free room
     ' before it: that is taken first, whole, so nothing gets clipped at the end
-    iRowStart = RowStartX()
+    iRowStart = RowStartX() + StripStartFreeSpacePixels
     If mShowsRowsPerspective2 Then iRowStart = iRowStart + pScaleX(cRowPerspectiveSpace, vbTwips, vbPixels) * (mRows - nRow - 1)
     iBack = iRowLeft - iRowStart
     ' capped against where the row may end, not against the body: short of that the last tab moves
-    If iBack > (iRowRight + nAdvance - (mBodyWidth - RowEndMargin())) Then iBack = iRowRight + nAdvance - (mBodyWidth - RowEndMargin())
+    iRowEnd = mBodyWidth - RowEndMargin() - pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels)
+    If iBack > (iRowRight + nAdvance - iRowEnd) Then iBack = iRowRight + nAdvance - iRowEnd
     If iBack < 0 Then iBack = 0
     iExcess = iExcess - iBack
     If iExcess < 0 Then iExcess = 0
@@ -9295,6 +9381,7 @@ Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
     If iControlVersion < 16 Then
         mStripEndFreeSpace = pScaleX(mStripEndFreeSpace, vbTwips, vbHimetric)
     End If
+    mStripStartFreeSpace = PropBag.ReadProperty("StripStartFreeSpace", cPropDef_StripStartFreeSpace)
     mSubclassingMethod = PropBag.ReadProperty("SubclassingMethod", cPropDef_SubclassingMethod)
     iLeftOffsetToHideWhenSaved = PropBag.ReadProperty("LeftOffsetToHideWhenSaved", 75000)
     If iLeftOffsetToHideWhenSaved <> mLeftOffsetToHide Then
@@ -9419,6 +9506,7 @@ Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
     If mBackColorSelectedTab = -1 Then
         mBackColorSelectedTab = PropBag.ReadProperty("BackColorSelectedTab", -1)
     End If
+    If mBackColorSelectedTab = ntColorSameAsTabs Then mBackColorSelectedTab_SameAsTabs = True: mBackColorSelectedTab_IsAutomatic = True
     If mBackColorSelectedTab = -1 Then mBackColorSelectedTab_IsAutomatic = True
     If mBackColorSelectedTab_IsAutomatic Then mBackColorSelectedTab = GetAutomaticBackColorSelectedTab
     mFlatBarColorHighlighted = PropBag.ReadProperty("FlatBarColorHighlighted", -1)
@@ -9427,8 +9515,10 @@ Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
     End If
     If mFlatBarColorHighlighted = -1 Then mFlatBarColorHighlighted_IsAutomatic = True: mFlatBarColorHighlighted = 0
     mFlatBarColorInactive = PropBag.ReadProperty("FlatBarColorInactive", -1)
+    If mFlatBarColorInactive = ntColorSameAsTabs Then mFlatBarColorInactive_SameAsTabs = True: mFlatBarColorInactive = -1
     If mFlatBarColorInactive = -1 Then mFlatBarColorInactive_IsAutomatic = True: mFlatBarColorInactive = 0
     mFlatTabsSeparationLineColor = PropBag.ReadProperty("FlatTabsSeparationLineColor", -1)
+    If mFlatTabsSeparationLineColor = ntColorSameAsTabs Then mFlatTabsSeparationLineColor_SameAsTabs = True: mFlatTabsSeparationLineColor = -1
     If mFlatTabsSeparationLineColor = -1 Then mFlatTabsSeparationLineColor_IsAutomatic = True: mFlatTabsSeparationLineColor = 0
     mFlatBodySeparationLineColor = PropBag.ReadProperty("FlatBodySeparationLineColor", -1)
     If mFlatBodySeparationLineColor = -1 Then mFlatBodySeparationLineColor_IsAutomatic = True: mFlatBodySeparationLineColor = 0
@@ -9599,6 +9689,8 @@ Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
     mFlatBarHeight = PropBag.ReadProperty("FlatBarHeight", cPropDef_FlatBarHeight)
     mFlatBarGripHeight = PropBag.ReadProperty("FlatBarGripHeight", cPropDef_FlatBarGripHeight)
     mFlatTabBodyGap = PropBag.ReadProperty("FlatTabBodyGap", cPropDef_FlatTabBodyGap)
+    mFlatBarInset = PropBag.ReadProperty("FlatBarInset", cPropDef_FlatBarInset)
+    mFlatBarRoundness = PropBag.ReadProperty("FlatBarRoundness", cPropDef_FlatBarRoundness)
     mFlatBarPosition = PropBag.ReadProperty("FlatBarPosition", cPropDef_FlatBarPosition)
     mCanReorderTabs = PropBag.ReadProperty("CanReorderTabs", cPropDef_CanReorderTabs)
     mFlatBodySeparationLineHeight = PropBag.ReadProperty("FlatBodySeparationLineHeight", cPropDef_FlatBodySeparationLineHeight)
@@ -10226,6 +10318,7 @@ Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
     PropBag.WriteProperty "ControlJustAdded", mControlJustAdded, True
     
     PropBag.WriteProperty "StripEndFreeSpace", Round(mStripEndFreeSpace), cPropDef_StripEndFreeSpace ' in Himetric
+    PropBag.WriteProperty "StripStartFreeSpace", Round(mStripStartFreeSpace), cPropDef_StripStartFreeSpace ' in Himetric
     PropBag.WriteProperty "SubclassingMethod", mSubclassingMethod, cPropDef_SubclassingMethod
     ' the new tab button is a runtime artifact and is never saved: NewTabButtonCreate
     ' builds it again on loading. Saving it would leave one more behind on every save
@@ -10279,7 +10372,9 @@ Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
     ' The blocks below have no Else branch writing a dummy value to erase, and they do not need one:
     ' VB6 builds a fresh PropertyBag on every save, so a property that is never written simply is
     ' not in it and the read side gets its default.
-    If Not mBackColorSelectedTab_IsAutomatic Then
+    If mBackColorSelectedTab_SameAsTabs Then
+        PropBag.WriteProperty "BackColorSelectedTab", ntColorSameAsTabs, -1
+    ElseIf Not mBackColorSelectedTab_IsAutomatic Then
         PropBag.WriteProperty "BackColorSelectedTab", mBackColorSelectedTab, -1
     End If
     ' Not tied to mBackColorSelectedTab_IsAutomatic, although the name says so.
@@ -10290,10 +10385,14 @@ Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
     If Not mFlatBarColorHighlighted_IsAutomatic Then
         PropBag.WriteProperty "FlatBarColorHighlighted", mFlatBarColorHighlighted, -1
     End If
-    If Not mFlatBarColorInactive_IsAutomatic Then
+    If mFlatBarColorInactive_SameAsTabs Then
+        PropBag.WriteProperty "FlatBarColorInactive", ntColorSameAsTabs, -1
+    ElseIf Not mFlatBarColorInactive_IsAutomatic Then
         PropBag.WriteProperty "FlatBarColorInactive", mFlatBarColorInactive, -1
     End If
-    If Not mFlatTabsSeparationLineColor_IsAutomatic Then
+    If mFlatTabsSeparationLineColor_SameAsTabs Then
+        PropBag.WriteProperty "FlatTabsSeparationLineColor", ntColorSameAsTabs, -1
+    ElseIf Not mFlatTabsSeparationLineColor_IsAutomatic Then
         PropBag.WriteProperty "FlatTabsSeparationLineColor", mFlatTabsSeparationLineColor, -1
     End If
     If Not mFlatBodySeparationLineColor_IsAutomatic Then
@@ -10393,6 +10492,8 @@ Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
     PropBag.WriteProperty "FlatBarHeight", mFlatBarHeight, cPropDef_FlatBarHeight
     PropBag.WriteProperty "FlatBarGripHeight", mFlatBarGripHeight, cPropDef_FlatBarGripHeight
     PropBag.WriteProperty "FlatTabBodyGap", mFlatTabBodyGap, cPropDef_FlatTabBodyGap
+    PropBag.WriteProperty "FlatBarInset", mFlatBarInset, cPropDef_FlatBarInset
+    PropBag.WriteProperty "FlatBarRoundness", mFlatBarRoundness, cPropDef_FlatBarRoundness
     PropBag.WriteProperty "FlatBarPosition", mFlatBarPosition, cPropDef_FlatBarPosition
     PropBag.WriteProperty "CanReorderTabs", mCanReorderTabs, cPropDef_CanReorderTabs
     PropBag.WriteProperty "TDIMode", mTDIMode, cPropDef_TDIMode
@@ -10619,6 +10720,7 @@ Private Sub Draw()
     Dim iRowRunningEdge As Single
     Dim iSlot As Long
     Dim iRowStartX As Long
+    Dim iStartFreeSpace As Long
     Dim iColOwnWidthHC As Single
     Dim iColFreeCountHC As Long
     Dim iFlatBodyGapTrim As Long
@@ -10835,13 +10937,15 @@ Private Sub Draw()
         mFlatRoundnessTabs2 = iTabHeight
     End If
     GetTabWidthLimitsPixels iTabMinWidth, iTabMaxWidth
+    ' The Wrap styles are FillRows without stretching the rows that get full
+    mFilledRowsStretch = (mTabWidthStyle <> ntTWTabCaptionWidthWrap) And (mTabWidthStyle <> ntTWGeneralFixedWidthWrap)
     If mTabWidthStyle = ntTWAuto Then
         mTabWidthStyle2 = AutoTabWidthStyle
     ElseIf mTabWidthStyle = ntTWGeneralFixedWidth Then
         ' The caption styles with the width pinned by the clamps, see GetTabWidthLimitsPixels. The
         ' clamps already skip the tabs with TabFixedWidth and the new tab button
         mTabWidthStyle2 = ntTWTabCaptionWidth
-    ElseIf mTabWidthStyle = ntTWGeneralFixedWidthFillRows Then
+    ElseIf (mTabWidthStyle = ntTWGeneralFixedWidthFillRows) Or (mTabWidthStyle = ntTWTabCaptionWidthWrap) Or (mTabWidthStyle = ntTWGeneralFixedWidthWrap) Then
         mTabWidthStyle2 = ntTWTabCaptionWidthFillRows
     Else
         mTabWidthStyle2 = mTabWidthStyle
@@ -10976,7 +11080,8 @@ Private Sub Draw()
     mZoneListWidth = 0
     If mNewTabButtonPosition = ntNBStripEnd Then NewTabButtonZoneEnter
     mStripCloseButtonWidth = StripCloseButtonWidth
-    iScaleWidthForTabs = iScaleWidth - pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels) - StripButtonsReserve
+    iStartFreeSpace = StripStartFreeSpacePixels
+    iScaleWidthForTabs = iScaleWidth - pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels) - iStartFreeSpace - StripButtonsReserve
     If iScaleWidthForTabs < 1 Then iScaleWidthForTabs = 1
     iScaleWidthForTabsReal = iScaleWidthForTabs
     ' measure tab captions and pic width
@@ -11335,7 +11440,7 @@ Private Sub Draw()
                                 If iRow > UBound(iRowIsFilled) Then
                                     ReDim Preserve iRowIsFilled(iRow)
                                 End If
-                                iRowIsFilled(iRow) = True
+                                iRowIsFilled(iRow) = mFilledRowsStretch
                                 iRow = iRow + 1
                                 iAccumulatedTabWith = 0
                                 iAccumulatedAdditionalFixedTabSpace = 0
@@ -12377,6 +12482,16 @@ Private Sub Draw()
         Next iRow
     End If
     
+    ' The rows were laid out as if the control lacked the start free space, and move over it now.
+    ' Not folded into iRowStartX: the mirror axis of the reversed orientations reads that as the edge
+    If iStartFreeSpace > 0 Then
+        For t = 0 To mTabs - 1
+            If mTabData(t).Visible Then
+                mTabData(t).TabRect.Left = mTabData(t).TabRect.Left + iStartFreeSpace
+                mTabData(t).TabRect.Right = mTabData(t).TabRect.Right + iStartFreeSpace
+            End If
+        Next t
+    End If
     If mTabsAlignedAtTheEnd And (Not mTabsOrderReversed) Then
         For t = 0 To mTabs - 1
             If mTabData(t).Visible Then
@@ -12399,7 +12514,7 @@ Private Sub Draw()
         End If
         For iRow = 0 To mRows - 1
             If mRightMostTabsRightPos(iRow) > 0 Then
-                iLng = mBodyWidth - mRightMostTabsRightPos(iRow) - iRightBorder - StripButtonsReserve + iRowPerspectiveSpace * (mRows - iRow - 1)
+                iLng = mBodyWidth - mRightMostTabsRightPos(iRow) - iRightBorder - StripButtonsReserve - pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels) + iRowPerspectiveSpace * (mRows - iRow - 1)
                 For t = 0 To mTabs - 1
                     If mTabData(t).Visible And (mTabData(t).RowPos = iRow) Then
                         mTabData(t).TabRect.Left = mTabData(t).TabRect.Left + iLng
@@ -12888,6 +13003,7 @@ Private Sub Draw()
     NewTabZonePlace iScaleWidthForTabsReal, iRowPerspectiveSpace
     If mTabsOrderReversed Then StripZoneMirror iRowStartX + iScaleWidth - RowEndMargin() - ThemedBandShift(), iRowPerspectiveSpace
     ScrollClipBegin False
+    mActiveGripOverLine = False
     If mTab > -1 Then
         DrawTab CLng(mTab)
         If Not mOrientationIsBottom And Not mTabsAreRotatedButCaptionsAreHorizontal Then
@@ -12896,6 +13012,11 @@ Private Sub Draw()
         End If
     End If
     ScrollClipEnd
+    ' Without a border the selected tab does not open into the body: the separation line runs under it
+    If mAppearanceIsFlat And (mFlatBorderMode = ntBorderNone) And (mFlatBodySeparationLineHeightDPIScaled > 0) Then
+        picDraw.Line (0, mBodyStart)-(mBodyWidth - 1, mBodyStart + mFlatBodySeparationLineHeightDPIScaled - 1), TranslatedColor(mFlatBodySeparationLineColor, ntRoleFore), BF
+        If mActiveGripOverLine Then DrawTriangle mActiveGripPoints, mActiveGripColor
+    End If
 #If BODYEDGEDIAG = 1 Then ' TEMP diagnostic
     If mAmbientUserMode Then
         iBEDiagStr = ""
@@ -12941,13 +13062,14 @@ Private Sub Draw()
                     
                     With mTabData(t).TabRect
                         ' top point
-                        iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                        ' The first tab of a row is drawn 2 pixels out of its rect, see iLeftOffset in DrawTab
+                        iTriangle(0).X = (.Left + .Right + IIf(mTabData(t).LeftTab, -2, 0)) / 2 + cEpsilon
                         iTriangle(0).Y = .Bottom - 1 + mFlatBarGripHeightDPIScaled
                         ' left point
-                        iTriangle(1).X = (.Left + .Right) / 2 - mFlatBarGripHeightDPIScaled + cEpsilon
+                        iTriangle(1).X = (.Left + .Right + IIf(mTabData(t).LeftTab, -2, 0)) / 2 - mFlatBarGripHeightDPIScaled + cEpsilon
                         iTriangle(1).Y = .Bottom - 1
                         ' right point
-                        iTriangle(2).X = (.Left + .Right) / 2 + mFlatBarGripHeightDPIScaled + cEpsilon
+                        iTriangle(2).X = (.Left + .Right + IIf(mTabData(t).LeftTab, -2, 0)) / 2 + mFlatBarGripHeightDPIScaled + cEpsilon
                         iTriangle(2).Y = .Bottom - 1
                         If (Not IsEmpty(mTabData(t).CustomColors.FlatBarColorInactive)) Or (Not IsEmpty(mTabData(t).CustomColors.FlatBarColorHighlighted)) Then
                             DrawTriangle iTriangle, mTabData(t).CustomColors.FlatBarGlowColor
@@ -13689,6 +13811,7 @@ Private Sub DrawTab(ByVal nTab As Long)
     End If
     ' ntRoleFore and not ntRoleBack.
     iTabColor_FlatBarColorInactive = TranslatedColor(iTabColor_FlatBarColorInactive, ntRoleFore)
+    If mFlatBarColorInactive_SameAsTabs And IsEmpty(iTabData.CustomColors.FlatBarColorInactive) Then iTabColor_FlatBarColorInactive = iTabColor_BackColorTab
     If (IsEmpty(mTabData(nTab).CustomColors.FlatBarColorInactive)) And (IsEmpty(mTabData(nTab).CustomColors.FlatBarColorHighlighted)) Then
         iTabColor_FlatBarGlowColor = HoverBarColorFor(nTab)
     Else
@@ -13814,6 +13937,7 @@ Private Sub DrawTab(ByVal nTab As Long)
         Dim iFlatLeftLineColor As Long
         Dim iFlatRightLineColor As Long
         Dim iFlatBarTopHeight As Long
+        Dim iFlatBarSideCover As Long
         Dim iShowFlatBarBottom As Boolean
         Const cEpsilon As Single = 0.499
         Dim iFlatBarTopSet As Boolean
@@ -13827,7 +13951,9 @@ Private Sub DrawTab(ByVal nTab As Long)
         Dim iHLBorderSplit As Long
         
         iFlatTabsSeparationLineColor = TranslatedColor(mFlatTabsSeparationLineColor, ntRoleFore)
+        If mFlatTabsSeparationLineColor_SameAsTabs Then iFlatTabsSeparationLineColor = iTabColor_BackColorTab
         iFlatBorderColor = TranslatedColor(mFlatBorderColor, ntRoleFore)
+        If iActive And (mFlatBorderMode = ntBorderNone) Then iFlatBorderColor = iTabColor_BackColorSelectedTab
         
         iFlatBarPosition = mFlatBarPosition
         If mOrientationIsBottom Then
@@ -13904,7 +14030,7 @@ Private Sub DrawTab(ByVal nTab As Long)
                 End If
             Else
                 iFlatBarTopHeight = 1
-                If mFlatBorderMode = ntBorderSelectedTab And (Not iActive) Then
+                If (mFlatBorderMode <> ntBorderTabs) And (Not iActive) Then
                     iFlatBarTopColor = iBackColorTabs2 'iTabColor_FlatBarColorSelectedTab
                 Else
                     iFlatBarTopColor = iFlatBorderColor '  iHighlightColor ' iTabColor_FlatBarColorInactive
@@ -13912,6 +14038,10 @@ Private Sub DrawTab(ByVal nTab As Long)
             End If
         End If
         iFlatBarTopIsBar = (Not iFlatBarTopSet) And (iFlatBarPosition = ntBarPositionTop) And (mFlatBarHeightDPIScaled > 0)
+        ' How far down the top band covers the side columns, where the side lines start. An inset bar
+        ' does not reach them
+        iFlatBarSideCover = iFlatBarTopHeight
+        If iFlatBarTopIsBar And (mFlatBarInsetDPIScaled > 0) Then iFlatBarSideCover = 1
         
         ' The border fades in with the highlight: each of its four sides mixes from the colour that was
         ' in its place before, which is a different one on each
@@ -14547,32 +14677,43 @@ Private Sub DrawTab(ByVal nTab As Long)
                     ' and the one outside paints no bar there.
                     iBarLeft = .Left + iLeftOffset
                     iBarRight = .Right + iRightOffset + 1
-                    ' The selected tab's bar caps its side lines when they are border lines, the left one on the
-                    ' shared column; over a plain separator it ends where the fill does
-                    If iActive And iFlatBarTopIsBar And (Not iTabData.RightTab) And (iFlatRightLineColor = iFlatTabsSeparationLineColor) Then
-                        ' The shared column keeps the resting bar, as it does next to a hovered tab
-                        iBarRight = iBarRight - 1
-                        If Not (mStripScrolls And ((.Right + iRightOffset) < mScrollViewLeft)) Then FillCurvedGradient2 iBarRight, .Top + iTopOffset, iBarRight + 1, .Top + iTopOffset + iFlatBarTopHeight, iTabColor_FlatBarColorInactive, iTabColor_FlatBarColorInactive, 0, 0
-                    End If
-                    If iActive And iFlatBarTopIsBar And (iShareLeftSeparator = 1) And (iFlatLeftRoundness = 0) And (iFlatLeftLineColor <> iFlatTabsSeparationLineColor) Then
-                        iBarLeft = iBarLeft - 1
-                    ElseIf mStripScrolls And (iShareLeftSeparator = 1) Then
-                        If Not ScrollLeftNeighborShown(nTab) Then iBarLeft = iBarLeft - 1
-                    End If
-                    If Not (mStripScrolls And ((.Right + iRightOffset) < mScrollViewLeft)) Then
-                        If iHighlighted And (Not iActive) And iFlatBarTopIsBar And (mTabSeparation2 = 0) Then
-                            If Not (mHighlightFlatDrawBorder Or mHighlightFlatDrawBorderSelectedTab) Then
-                                ' The highlighted bar is as wide as the highlight fill and takes the same arc. The
-                                ' resting bar goes under it, so a column that carries a side line keeps it - except
-                                ' the one shared with the selected tab, which is the selected tab's
-                                iBarRestRight = iBarRight
-                                If (mTabData(mTab).RowPos = iTabData.RowPos) And (mTabData(mTab).TabRect.Left = .Right + 1) Then iBarRestRight = iBarRestRight - 1
-                                FillCurvedGradient2 iBarLeft, .Top + iTopOffset, iBarRestRight, .Top + iTopOffset + iFlatBarTopHeight, iTabColor_FlatBarColorInactive, iTabColor_FlatBarColorInactive, iFlatLeftRoundness, iFlatRightRoundness
-                                iBarRight = iBarRight - 1
-                                If iTabData.LeftTab Then iBarLeft = iBarLeft + 1
-                            End If
+                    If iFlatBarTopIsBar And mFlatBarShaped Then
+                        If mStripScrolls And (iShareLeftSeparator = 1) Then
+                            If Not ScrollLeftNeighborShown(nTab) Then iBarLeft = iBarLeft - 1
                         End If
-                        FillCurvedGradient2 iBarLeft, .Top + iTopOffset, iBarRight, .Top + iTopOffset + iFlatBarTopHeight, iFlatBarTopColor, iFlatBarTopColor, iFlatLeftRoundness, iFlatRightRoundness
+                        If Not (mStripScrolls And ((.Right + iRightOffset) < mScrollViewLeft)) Then
+                            ' The tab keeps the top edge it has without a bar where the bar no longer reaches
+                            FillCurvedGradient2 iBarLeft, .Top + iTopOffset, iBarRight, .Top + iTopOffset + 1, IIf((mFlatBorderMode = ntBorderTabs) Or iActive, iFlatBorderColor, iFlatTabsSeparationLineColor), IIf((mFlatBorderMode = ntBorderTabs) Or iActive, iFlatBorderColor, iFlatTabsSeparationLineColor), iFlatLeftRoundness, iFlatRightRoundness
+                            DrawShapedFlatBar iBarLeft, .Top + iTopOffset, iBarRight, .Top + iTopOffset + iFlatBarTopHeight, iFlatBarTopColor, iFlatLeftRoundness, iFlatRightRoundness, 0, 0
+                        End If
+                    Else
+                        ' The selected tab's bar caps its side lines when they are border lines, the left one on the
+                        ' shared column; over a plain separator it ends where the fill does
+                        If iActive And iFlatBarTopIsBar And (Not iTabData.RightTab) And (iFlatRightLineColor = iFlatTabsSeparationLineColor) Then
+                            ' The shared column keeps the resting bar, as it does next to a hovered tab
+                            iBarRight = iBarRight - 1
+                            If Not (mStripScrolls And ((.Right + iRightOffset) < mScrollViewLeft)) Then FillCurvedGradient2 iBarRight, .Top + iTopOffset, iBarRight + 1, .Top + iTopOffset + iFlatBarTopHeight, iTabColor_FlatBarColorInactive, iTabColor_FlatBarColorInactive, 0, 0
+                        End If
+                        If iActive And iFlatBarTopIsBar And (iShareLeftSeparator = 1) And (iFlatLeftRoundness = 0) And (iFlatLeftLineColor <> iFlatTabsSeparationLineColor) Then
+                            iBarLeft = iBarLeft - 1
+                        ElseIf mStripScrolls And (iShareLeftSeparator = 1) Then
+                            If Not ScrollLeftNeighborShown(nTab) Then iBarLeft = iBarLeft - 1
+                        End If
+                        If Not (mStripScrolls And ((.Right + iRightOffset) < mScrollViewLeft)) Then
+                            If iHighlighted And (Not iActive) And iFlatBarTopIsBar And (mTabSeparation2 = 0) Then
+                                If Not (mHighlightFlatDrawBorder Or mHighlightFlatDrawBorderSelectedTab) Then
+                                    ' The highlighted bar is as wide as the highlight fill and takes the same arc. The
+                                    ' resting bar goes under it, so a column that carries a side line keeps it - except
+                                    ' the one shared with the selected tab, which is the selected tab's
+                                    iBarRestRight = iBarRight
+                                    If (mTabData(mTab).RowPos = iTabData.RowPos) And (mTabData(mTab).TabRect.Left = .Right + 1) Then iBarRestRight = iBarRestRight - 1
+                                    FillCurvedGradient2 iBarLeft, .Top + iTopOffset, iBarRestRight, .Top + iTopOffset + iFlatBarTopHeight, iTabColor_FlatBarColorInactive, iTabColor_FlatBarColorInactive, iFlatLeftRoundness, iFlatRightRoundness
+                                    iBarRight = iBarRight - 1
+                                    If iTabData.LeftTab Then iBarLeft = iBarLeft + 1
+                                End If
+                            End If
+                            FillCurvedGradient2 iBarLeft, .Top + iTopOffset, iBarRight, .Top + iTopOffset + iFlatBarTopHeight, iFlatBarTopColor, iFlatBarTopColor, iFlatLeftRoundness, iFlatRightRoundness
+                        End If
                     End If
                     If iHighlighted And (iFlatBarTopHeight > 1) Then
                         If IIf(iActive, mHighlightFlatBarWithGripSelectedTab, mHighlightFlatBarWithGrip) Then
@@ -14580,13 +14721,13 @@ Private Sub DrawTab(ByVal nTab As Long)
                             
                             If mFlatBarGripHeightDPIScaled > 0 Then
                                 ' top point
-                                iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                                iTriangle(0).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + cEpsilon
                                 iTriangle(0).Y = .Top - mFlatBarGripHeightDPIScaled
                                 ' left point
-                                iTriangle(1).X = (.Left + .Right) / 2 - mFlatBarGripHeightDPIScaled + cEpsilon
+                                iTriangle(1).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 - mFlatBarGripHeightDPIScaled + cEpsilon
                                 iTriangle(1).Y = .Top
                                 ' right point
-                                iTriangle(2).X = (.Left + .Right) / 2 + mFlatBarGripHeightDPIScaled + cEpsilon
+                                iTriangle(2).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + mFlatBarGripHeightDPIScaled + cEpsilon
                                 iTriangle(2).Y = .Top
                                 DrawTriangle iTriangle, iFlatBarTopColor
                             Else
@@ -14594,23 +14735,23 @@ Private Sub DrawTab(ByVal nTab As Long)
                                 iLng = Abs(mFlatBarGripHeightDPIScaled) - 1
                                 ' top point
                                 If mFlatBarHeightDPIScaled - Abs(mFlatBarGripHeightDPIScaled) < (mFlatBarHeightDPIScaled * 0.33) Then
-                                    iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                                    iTriangle(0).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + cEpsilon
                                     iTriangle(0).Y = .Top + (iLng + iFlatBarTopHeight)
                                     ' left point
-                                    iTriangle(1).X = (.Left + .Right) / 2 - (iLng + iFlatBarTopHeight) + cEpsilon
+                                    iTriangle(1).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 - (iLng + iFlatBarTopHeight) + cEpsilon
                                     iTriangle(1).Y = .Top
                                     ' right point
-                                    iTriangle(2).X = (.Left + .Right) / 2 + (iLng + iFlatBarTopHeight) + cEpsilon
+                                    iTriangle(2).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + (iLng + iFlatBarTopHeight) + cEpsilon
                                     iTriangle(2).Y = .Top
                                     DrawTriangle iTriangle, iFlatBarTopColor
                                 End If
-                                iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                                iTriangle(0).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + cEpsilon
                                 iTriangle(0).Y = .Top + iLng
                                 ' left point
-                                iTriangle(1).X = (.Left + .Right) / 2 - iLng + cEpsilon
+                                iTriangle(1).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 - iLng + cEpsilon
                                 iTriangle(1).Y = .Top
                                 ' right point
-                                iTriangle(2).X = (.Left + .Right) / 2 + iLng + cEpsilon ' + 1
+                                iTriangle(2).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + iLng + cEpsilon ' + 1
                                 iTriangle(2).Y = .Top
                                 DrawTriangle iTriangle, IIf(iTabData.RowPos = 0, TranslatedColor(mBackColor, ntRoleBack), iTabColor_BackColorTab)
                             End If
@@ -14637,34 +14778,49 @@ Private Sub DrawTab(ByVal nTab As Long)
                     'FillCurvedGradient2 .Left + iLeftOffset, .Bottom - mFlatBarHeightDPIScaled + 5, .Right + iRightOffset, .Bottom + 5, iColor, iColor, 0, 0
                     If iHLRoundBottom And (iHLPillCut <= 1) And ((iHLBottomLeftRoundness > 0) Or (iHLBottomRightRoundness > 0)) Then
                         ' Inside the rounded shape: cut by the same arcs, which FillCurvedGradient2 measures from the bottom
-                        FillCurvedGradient2 .Left + iLeftOffset + 1 - iShareLeftSeparator, .Bottom + 1 - iHLPillCut - mFlatBarHeightDPIScaled, IIf(iHighlightFlatDrawBorder, .Right + iRightOffset + IIf(iTabData.RightTab, 1, 0), .Right + iRightOffset + iHLFillRightPad), .Bottom + 1 - iHLPillCut, iColor, iColor, 0, 0, iHLBottomLeftRoundness, iHLBottomRightRoundness
+                        If mFlatBarShaped Then
+                            DrawShapedFlatBar .Left + iLeftOffset + 1 - iShareLeftSeparator, .Bottom + 1 - iHLPillCut - mFlatBarHeightDPIScaled, IIf(iHighlightFlatDrawBorder, .Right + iRightOffset + IIf(iTabData.RightTab, 1, 0), .Right + iRightOffset + iHLFillRightPad), .Bottom + 1 - iHLPillCut, iColor, 0, 0, iHLBottomLeftRoundness, iHLBottomRightRoundness
+                        Else
+                            FillCurvedGradient2 .Left + iLeftOffset + 1 - iShareLeftSeparator, .Bottom + 1 - iHLPillCut - mFlatBarHeightDPIScaled, IIf(iHighlightFlatDrawBorder, .Right + iRightOffset + IIf(iTabData.RightTab, 1, 0), .Right + iRightOffset + iHLFillRightPad), .Bottom + 1 - iHLPillCut, iColor, iColor, 0, 0, iHLBottomLeftRoundness, iHLBottomRightRoundness
+                        End If
+                    ElseIf mFlatBarShaped Then
+                        ' To the last column of the tab, as the top bar: an inset bar has to be centered on it
+                        DrawShapedFlatBar .Left + iLeftOffset, .Bottom - mFlatBarHeightDPIScaled, .Right + iRightOffset + 1, .Bottom, iColor, 0, 0, 0, 0
                     Else
                         FillCurvedGradient2 .Left + iLeftOffset, .Bottom - mFlatBarHeightDPIScaled, .Right + iRightOffset, .Bottom, iColor, iColor, 0, 0
                     End If
                     If IIf(iActive, mHighlightFlatBarWithGripSelectedTab, mHighlightFlatBarWithGrip) Then
                         If (mFlatBarGripHeightDPIScaled > 0) And iHighlighted Then
                             ' top point
-                            iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                            iTriangle(0).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + cEpsilon
                             iTriangle(0).Y = .Bottom - 1 + mFlatBarGripHeightDPIScaled
                             ' left point
-                            iTriangle(1).X = (.Left + .Right) / 2 - mFlatBarGripHeightDPIScaled + cEpsilon
+                            iTriangle(1).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 - mFlatBarGripHeightDPIScaled + cEpsilon
                             iTriangle(1).Y = .Bottom - 1
                             ' right point
-                            iTriangle(2).X = (.Left + .Right) / 2 + mFlatBarGripHeightDPIScaled + cEpsilon
+                            iTriangle(2).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + mFlatBarGripHeightDPIScaled + cEpsilon
                             iTriangle(2).Y = .Bottom - 1
                             DrawTriangle iTriangle, iColor
+                            ' Kept to be drawn again over the separation line, which goes on top of the active tab
+                            If iActive And (mFlatBorderMode = ntBorderNone) Then
+                                mActiveGripPoints(0) = iTriangle(0)
+                                mActiveGripPoints(1) = iTriangle(1)
+                                mActiveGripPoints(2) = iTriangle(2)
+                                mActiveGripColor = iColor
+                                mActiveGripOverLine = True
+                            End If
                         ElseIf iHighlighted Then
                             If mFlatBarHeightDPIScaled - Abs(mFlatBarGripHeightDPIScaled) < (mFlatBarHeightDPIScaled * 0.33) Then
                                 ' The base row is part of the cut, so the cut is one row shorter than the grip to show its height
                                 iLng = Abs(mFlatBarGripHeightDPIScaled) - 1 + mFlatBarHeightDPIScaled
                                 ' top point
-                                iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                                iTriangle(0).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + cEpsilon
                                 iTriangle(0).Y = .Bottom - 1 - iLng
                                 ' left point
-                                iTriangle(1).X = (.Left + .Right) / 2 - iLng + cEpsilon
+                                iTriangle(1).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 - iLng + cEpsilon
                                 iTriangle(1).Y = .Bottom - 1
                                 ' right point
-                                iTriangle(2).X = (.Left + .Right) / 2 + iLng + cEpsilon
+                                iTriangle(2).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + iLng + cEpsilon
                                 iTriangle(2).Y = .Bottom - 1
                                 DrawTriangle iTriangle, iColor
                             End If
@@ -14691,13 +14847,13 @@ Private Sub DrawTab(ByVal nTab As Long)
                             End If
                             iColor = TranslatedColor(iColor)
                             ' top point
-                            iTriangle(0).X = (.Left + .Right) / 2 + cEpsilon
+                            iTriangle(0).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + cEpsilon
                             iTriangle(0).Y = .Bottom + mFlatBarGripHeightDPIScaled
                             ' left point
-                            iTriangle(1).X = (.Left + .Right) / 2 + mFlatBarGripHeightDPIScaled + 1 + cEpsilon
+                            iTriangle(1).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 + mFlatBarGripHeightDPIScaled + 1 + cEpsilon
                             iTriangle(1).Y = .Bottom - 1
                             ' right point
-                            iTriangle(2).X = (.Left + .Right) / 2 - mFlatBarGripHeightDPIScaled - 1 + cEpsilon
+                            iTriangle(2).X = (.Left + iLeftOffset + .Right + iRightOffset) / 2 - mFlatBarGripHeightDPIScaled - 1 + cEpsilon
                             iTriangle(2).Y = .Bottom - 1
                             DrawTriangle iTriangle, iColor
                         End If
@@ -14759,8 +14915,8 @@ Private Sub DrawTab(ByVal nTab As Long)
                         ' colour under it: down to where the side line starts it is the bar, and
                         ' from there it is the side line.
                         iHLBorderSplit = iFlatRightRoundness
-                        If iFlatBarTopHeight > iHLBorderSplit Then
-                            iHLBorderSplit = iFlatBarTopHeight
+                        If iFlatBarSideCover > iHLBorderSplit Then
+                            iHLBorderSplit = iFlatBarSideCover
                         End If
                         picDraw.Line (.Right, .Top + iTopOffset + iFlatRightRoundness)-(.Right, .Top + iTopOffset + iHLBorderSplit), MixColors(iHLBorderBarFrom, iHighlightFlatDrawBorder_Color, iHLBorderPercent)
                         picDraw.Line (.Right, .Top + iTopOffset + iHLBorderSplit)-(.Right, .Bottom + 1 - iHLPillCut - iHLBottomRightRoundness), MixColors(iFlatRightLineColor, iHighlightFlatDrawBorder_Color, iHLBorderPercent)
@@ -14769,12 +14925,14 @@ Private Sub DrawTab(ByVal nTab As Long)
                     ' No test on iFlatBarTopVisible: the row above a side line belongs to a line of
                     ' its own (24.98), so both sides skip it
                     iLng = iFlatRightRoundness
-                    If iFlatBarTopHeight > iLng Then
-                        iLng = iFlatBarTopHeight
+                    If iFlatBarSideCover > iLng Then
+                        iLng = iFlatBarSideCover
                     End If
                     
                     iLineStartY = .Top + iTopOffset + iLng
                     iLineEndY = .Bottom + iBottomOffset + iExtI + IIf(iActive And (iTabData.RightTabEnding Or (SelectedTabIsWidened And iTabData.RightTab And (.Right >= mBodyWidth - 2))), 3 + mFlatBodySeparationLineHeightDPIScaled + iFlatActiveLeftSkirt, 0)
+                    ' The walls of the active tab cross a thick separation line down to the body
+                    If iActive And (mFlatBodySeparationLineHeightDPIScaled > 1) And (iLineEndY = .Bottom + iBottomOffset + iExtI) Then iLineEndY = iLineEndY + mFlatBodySeparationLineHeightDPIScaled - 1
                     iDrawSideLine = True
                     ' Not when this column is the shared separator: there the fill was told
                     ' to stop one short precisely so this line can be drawn in full
@@ -14886,19 +15044,20 @@ Private Sub DrawTab(ByVal nTab As Long)
                     Else
                         ' Split in two while fading, same reason as the right one.
                         iHLBorderSplit = iFlatLeftRoundness
-                        If iFlatBarTopHeight > iHLBorderSplit Then
-                            iHLBorderSplit = iFlatBarTopHeight
+                        If iFlatBarSideCover > iHLBorderSplit Then
+                            iHLBorderSplit = iFlatBarSideCover
                         End If
                         picDraw.Line (.Left + iLeftOffset - iShareLeftSeparator, .Top + iTopOffset + iFlatLeftRoundness)-(.Left + iLeftOffset - iShareLeftSeparator, .Top + iTopOffset + iHLBorderSplit), MixColors(iHLBorderBarFrom, iHighlightFlatDrawBorder_Color, iHLBorderPercent)
                         picDraw.Line (.Left + iLeftOffset - iShareLeftSeparator, .Top + iTopOffset + iHLBorderSplit)-(.Left + iLeftOffset - iShareLeftSeparator, .Bottom + 1 - iHLPillCut - iHLBottomLeftRoundness), MixColors(iFlatLeftLineColor, iHighlightFlatDrawBorder_Color, iHLBorderPercent)
                     End If
                 ElseIf (iFlatLeftLineColor <> iTabColor_BackColorTab) And Not (iInactiveShape And iHLRoundBottom) Then
                     iLng = iFlatLeftRoundness
-                    If iFlatBarTopHeight > iLng Then
-                        iLng = iFlatBarTopHeight
+                    If iFlatBarSideCover > iLng Then
+                        iLng = iFlatBarSideCover
                     End If
                     iLineStartY = .Top + iTopOffset + iLng
                     iLineEndY = .Bottom + iBottomOffset + iExtI + IIf((iTabData.RowPos < (mRows - 1)) And iTabData.LeftTab And (Not iActive), iFlatLeftRoundness / 2, 0)
+                    If iActive And (mFlatBodySeparationLineHeightDPIScaled > 1) Then iLineEndY = iLineEndY + mFlatBodySeparationLineHeightDPIScaled - 1
                     iDrawSideLine = True
                     If iHighlightFillToEdge Then
                         ' Same as the right line: the fill has this column down to its bottom
@@ -15115,7 +15274,7 @@ Private Sub DrawTab(ByVal nTab As Long)
                     ' Over a rounded body corner the selected tab leaves it open; a hovered front-row tab fades it out
                     If iHLRoundBottom Then
                         iHLBodyLineColor = iFlatBorderColor
-                        If (mFlatBorderMode = ntBorderTabs) Or (mFlatBodySeparationLineHeight > 1) Then iHLBodyLineColor = TranslatedColor(mFlatBodySeparationLineColor, ntRoleFore)
+                        If (mFlatBorderMode <> ntBorderSelectedTab) Or (mFlatBodySeparationLineHeight > 1) Then iHLBodyLineColor = TranslatedColor(mFlatBodySeparationLineColor, ntRoleFore)
                         ' A row end away from the control's edge keeps its resting side line below the shape too
                         If (Not iInactiveShape) And iTabData.LeftTab And (((.Left + iLeftOffset - iShareLeftSeparator) <= 0) Or (Not iActive)) And (iFlatLeftLineColor <> iTabColor_BackColorTab) And Not (iActive And mFlatBodyTopLeftRounded And (iHLBottomLeftRoundness > 0)) Then
                             iHLEdgeX = .Left + iLeftOffset - iShareLeftSeparator
@@ -15162,7 +15321,7 @@ Private Sub DrawTab(ByVal nTab As Long)
                     iHLBottomOnBody = (Not iInactiveShape) And ((.Bottom + 1 - iHLPillCut) = mBodyStart)
                     If iHLBottomOnBody Then
                         iHLBottomFromNow = iFlatBorderColor
-                        If (mFlatBorderMode = ntBorderTabs) Or (mFlatBodySeparationLineHeight > 1) Then iHLBottomFromNow = TranslatedColor(mFlatBodySeparationLineColor, ntRoleFore)
+                        If (mFlatBorderMode <> ntBorderSelectedTab) Or (mFlatBodySeparationLineHeight > 1) Then iHLBottomFromNow = TranslatedColor(mFlatBodySeparationLineColor, ntRoleFore)
                         If (iHLBottomFromNow = mBackColorTabs2) Or (mFlatBodySeparationLineHeight = 0) Then iHLBottomFromNow = mBackColorSelectedTab2
                     End If
                     picDraw.Line (.Left + iLeftOffset + iHLBottomLeftRoundness, .Bottom + 1 - iHLPillCut)-(.Right + iRightOffset + 1 - iHLBottomRightRoundness, .Bottom + 1 - iHLPillCut), MixColors(iHLBottomFromNow, iHighlightFlatDrawBorder_Color, iHLBorderPercent)
@@ -15275,7 +15434,7 @@ Private Sub DrawBacksheet(ByVal nLeft As Long, ByVal nTop As Long, ByVal nWidth 
             ' first of THIS row, the sheet has to start where it starts. nTab is no use here -
             ' it names the last tab of the row - so the widened one is looked up by index
             iSheetWidenedTab = WidenedTabIndex()
-            If iSheetWidenedTab > -1 Then
+            If (iSheetWidenedTab > -1) And (mStripStartFreeSpace = 0) Then
                 If (mTabData(iSheetWidenedTab).RowPos = nRowPos) And mTabData(iSheetWidenedTab).LeftTab Then
                     iSheetLeftTarget = iSheetLeftTarget - SelectedTabWideningPixels
                     ' Flat draws a row's first tab on iLeftOffset = -2, and the sheet takes its side
@@ -15358,7 +15517,7 @@ Private Sub DrawBacksheet(ByVal nLeft As Long, ByVal nTop As Long, ByVal nWidth 
                 ' or where this row's first tab starts when it is the widened one
                 iSheetLeftTarget = RowStartX()
                 iSheetWidenedTab = WidenedTabIndex()
-                If iSheetWidenedTab > -1 Then
+                If (iSheetWidenedTab > -1) And (mStripStartFreeSpace = 0) Then
                     If (mTabData(iSheetWidenedTab).RowPos = nRowPos) And mTabData(iSheetWidenedTab).LeftTab Then
                         iSheetLeftTarget = iSheetLeftTarget - SelectedTabWideningPixels
                         iSheetFollowsWidened = True
@@ -15783,7 +15942,7 @@ Private Sub DrawBody(ByVal nScaleHeight As Long)
             If (mFlatRoundnessTopDPIScaled > 0) And (mFlatBodySeparationLineHeight = 1) Then
                 ' With the strip scrolled the back chevron sits where the row would start, so that end
                 ' gets the corner and the line of the end without tabs too
-                If mTabsAlignedAtTheEnd Or mStripScrolls Then
+                If mTabsAlignedAtTheEnd Or mStripScrolls Or (mStripStartFreeSpace > 0) Then
                     If mLeftMostTabsLeftPos(mRows - 1) > (mFlatRoundnessTopDPIScaled - 3) And (mFlatBodySeparationLineHeight = 1) Then
                         iTopLeftCornerRoundness = mFlatRoundnessTopDPIScaled
                     End If
@@ -15827,6 +15986,12 @@ Private Sub DrawBody(ByVal nScaleHeight As Long)
                         iBodyRightRounded = True
                     End If
                 End If
+            End If
+            If mFlatBorderMode = ntBorderNone Then
+                iTopLeftCornerRoundness = 0
+                iTopRightCornerRoundness = 0
+                iBodyRightRounded = False
+                iBodyRightSquare = True
             End If
             FillCurvedGradient2 0, mBodyStart + iClientStartShift, mBodyWidth - 1, nScaleHeight - 1, iColor, iColor, iTopLeftCornerRoundness, IIf(iBodyRightRounded, mFlatRoundnessTopDPIScaled, IIf(iBodyRightSquare, 0, IIf(((mBodyWidth - mTabData(mTab).TabRect.Right) > iEdgeSlack) And ((mFlatBorderMode = ntBorderSelectedTab) Or ((mBodyWidth - mRightMostTabsRightPos(mRows - 1)) > iEdgeSlack)), IIf(mTabsAlignedAtTheEnd And (mFlatBorderMode <> ntBorderSelectedTab), 0, mFlatRoundnessTopDPIScaled), IIf(iSelectedRoundsRightEnd, mFlatRoundnessTopDPIScaled, 0)))), mFlatRoundnessBottomDPIScaled, mFlatRoundnessBottomDPIScaled
         Else
@@ -15924,11 +16089,13 @@ Private Sub DrawBody(ByVal nScaleHeight As Long)
             End If
         ElseIf mAppearanceIsFlat Then
             iFlatBorderColor = TranslatedColor(mFlatBorderColor, ntRoleFore)
-            If (mFlatBorderMode = ntBorderTabs) Or (mFlatBodySeparationLineHeight > 1) Then
+            If (mFlatBorderMode <> ntBorderSelectedTab) Or (mFlatBodySeparationLineHeight > 1) Then
                 iFlatBodySeparationLineColor = TranslatedColor(mFlatBodySeparationLineColor, ntRoleFore)
             Else
                 iFlatBodySeparationLineColor = iFlatBorderColor
             End If
+            ' No border: its lines are drawn in the body's own color
+            If mFlatBorderMode = ntBorderNone Then iFlatBorderColor = iColor
             
             mFlatBodyTopLeftRounded = (iTopLeftCornerRoundness > 0)
             mFlatBodyTopRightRounded = (iTopRightCornerRoundness > 0)
@@ -15969,14 +16136,21 @@ Private Sub DrawBody(ByVal nScaleHeight As Long)
                 DrawRoundedCorner ntCornerTopleft, 0, mBodyStart, iTopLeftCornerRoundness, iLineColor
             End If
             
-            If mTabsAlignedAtTheEnd Or mStripScrolls Then
+            If (mFlatBorderMode <> ntBorderNone) And (mTabsAlignedAtTheEnd Or mStripScrolls Or (mStripStartFreeSpace > 0)) Then
                 If mLeftMostTabsLeftPos(mRows - 1) > iTopLeftCornerRoundness Then
                     picDraw.Line (iTopLeftCornerRoundness, mBodyStart)-(mLeftMostTabsLeftPos(mRows - 1) - 1, mBodyStart), iFlatBorderColor
+                    ' Where there are no tabs the body edge is the border only, as with a one-row line
+                    If mFlatBodySeparationLineHeightDPIScaled > 1 Then
+                        picDraw.Line (1, mBodyStart + 1)-(mLeftMostTabsLeftPos(mRows - 1) - 1, mBodyStart + mFlatBodySeparationLineHeightDPIScaled - 1), iColor, BF
+                    End If
                 End If
             End If
-            If (Not mTabsAlignedAtTheEnd) Or mStripScrolls Then
+            If (mFlatBorderMode <> ntBorderNone) And ((Not mTabsAlignedAtTheEnd) Or mStripScrolls Or (mStripEndFreeSpace > 0)) Then
                 If (mBodyWidth - mRightMostTabsRightPos(mRows - 1)) > iEdgeSlack Then
                     picDraw.Line (mRightMostTabsRightPos(mRows - 1), mBodyStart)-(mBodyWidth - 1 - IIf(mFlatBodySeparationLineHeight = 1, mFlatRoundnessTopDPIScaled, 0), mBodyStart), iFlatBorderColor ' iFlatBodySeparationLineColor
+                    If mFlatBodySeparationLineHeightDPIScaled > 1 Then
+                        picDraw.Line (mRightMostTabsRightPos(mRows - 1), mBodyStart + 1)-(mBodyWidth - 2, mBodyStart + mFlatBodySeparationLineHeightDPIScaled - 1), iColor, BF
+                    End If
                 End If
             End If
             
@@ -16338,6 +16512,11 @@ End Function
 ' What the rows give up at their far end for the buttons of the strip, gap from the last tab included.
 ' Taken from the room of the rows the same way StripEndFreeSpace is, so every row loses it, not only
 ' the one the button is drawn on: a row's room must not depend on where the row is standing
+' Whole pixels, because the rows are moved by it and the strip buttons placed with it in separate sums
+Private Function StripStartFreeSpacePixels() As Long
+    StripStartFreeSpacePixels = Round(pScaleX(mStripStartFreeSpace, vbHimetric, vbPixels))
+End Function
+
 Private Function StripButtonsReserve() As Long
     StripButtonsReserve = mStripCloseButtonWidth + mZoneNewTabWidth + mZoneListWidth
     If StripButtonsReserve > 0 Then StripButtonsReserve = StripButtonsReserve + mCloseButtonMarginDPIScaled
@@ -16386,8 +16565,8 @@ Private Sub StripCloseButtonPlace(ByVal nScaleWidthForTabs As Long, ByVal nRowPe
     If iRefTab = -1 Then Exit Sub
     
     iRowEnd = nScaleWidthForTabs + StripButtonsReserve - nRowPerspectiveSpace * iRow - RowEndMargin() - ThemedBandShift()
-    ' Rows aligned at the end leave StripEndFreeSpace at their start, so the button goes to the edge
-    If mTabsAlignedAtTheEnd And (Not mTabsOrderReversed) Then iRowEnd = iRowEnd + pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels)
+    ' The rows are moved over the start free space after the layout; StripEndFreeSpace stays outside the button
+    iRowEnd = iRowEnd + StripStartFreeSpacePixels
     iBtnSide = mStripCloseButtonWidth - mCloseButtonMarginDPIScaled
     If iBtnSide < 1 Then iBtnSide = 1
     ' Placed like a tab's own button against its content edge, see DrawTabCloseButton
@@ -16499,7 +16678,7 @@ Private Sub ZoneButtonPlace(ByRef nRect As RECT, ByVal nWidth As Long, ByVal nOu
     If iRefTab = -1 Then Exit Sub
     
     iRowEnd = nScaleWidthForTabs + StripButtonsReserve - nRowPerspectiveSpace * iRow - RowEndMargin() - ThemedBandShift()
-    If mTabsAlignedAtTheEnd And (Not mTabsOrderReversed) Then iRowEnd = iRowEnd + pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels)
+    iRowEnd = iRowEnd + StripStartFreeSpacePixels
     iRowEnd = iRowEnd - nOuterWidth
     iBtnSide = nWidth - mCloseButtonMarginDPIScaled
     If iBtnSide < 1 Then iBtnSide = 1
@@ -17349,8 +17528,7 @@ Private Sub ScrollApply(ByVal nScaleWidthForTabsReal As Long)
         Exit Sub
     End If
     
-    ' Rows aligned at the end keep StripEndFreeSpace at their start, as NewTabZonePlace does
-    If mTabsAlignedAtTheEnd And (Not mTabsOrderReversed) Then iFreeAtStart = pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels)
+    iFreeAtStart = StripStartFreeSpacePixels
     mScrollViewLeft = RowStartX() + iFreeAtStart + mScrollButtonWidth
     iRowEnd = nScaleWidthForTabsReal - RowEndMargin() - ThemedBandShift() + ScrollZoneGapTaken + iFreeAtStart
     mScrollViewRight = iRowEnd - mScrollButtonWidth
@@ -19119,11 +19297,46 @@ Private Sub FillCurvedGradientR(utRect As RECT, ByVal lStartColor As Long, ByVal
     End If
 End Sub
 
-Private Sub FillCurvedGradient2(ByVal nLeft As Long, ByVal nTop As Long, ByVal nRight As Long, ByVal nBottom As Long, ByVal nStartColor As Long, ByVal nEndColor As Long, ByVal nCurveTopLeft As Long, ByVal nCurveTopRight As Long, Optional ByVal nCurveBottomLeft As Long, Optional ByVal nCurveBottomRight As Long)
+' The flat bar with FlatBarInset and FlatBarRoundness. The tab's arcs are passed so that a
+' bar that still reaches the tab's ends keeps inside them
+Private Sub DrawShapedFlatBar(ByVal nLeft As Long, ByVal nTop As Long, ByVal nRight As Long, ByVal nBottom As Long, ByVal nColor As Long, ByVal nTabCurveTopLeft As Long, ByVal nTabCurveTopRight As Long, ByVal nTabCurveBottomLeft As Long, ByVal nTabCurveBottomRight As Long)
+    Dim iInset As Long
+    Dim iRound As Long
+    Dim iMirror As Boolean
+    
+    iInset = mFlatBarInsetDPIScaled
+    If iInset > 0 Then
+        ' One column of bar is always left
+        If iInset * 2 > (nRight - nLeft - 1) Then iInset = (nRight - nLeft - 1) \ 2
+        If iInset < 0 Then iInset = 0
+        nLeft = nLeft + iInset
+        nRight = nRight - iInset
+        If iInset > 0 Then
+            nTabCurveTopLeft = 0
+            nTabCurveTopRight = 0
+            nTabCurveBottomLeft = 0
+            nTabCurveBottomRight = 0
+        End If
+    End If
+    iRound = mFlatBarRoundnessDPIScaled
+    If iRound > (nBottom - nTop) \ 2 Then iRound = (nBottom - nTop) \ 2
+    ' Bottom arcs that are the pill's keep the pill's sampling, or the bar would leave its edge
+    iMirror = (nTabCurveBottomLeft = 0) And (nTabCurveBottomRight = 0)
+    If nTabCurveTopLeft < iRound Then nTabCurveTopLeft = iRound
+    If nTabCurveTopRight < iRound Then nTabCurveTopRight = iRound
+    If nTabCurveBottomLeft < iRound Then nTabCurveBottomLeft = iRound
+    If nTabCurveBottomRight < iRound Then nTabCurveBottomRight = iRound
+    FillCurvedGradient2 nLeft, nTop, nRight, nBottom, nColor, nColor, nTabCurveTopLeft, nTabCurveTopRight, nTabCurveBottomLeft, nTabCurveBottomRight, iMirror
+End Sub
+
+' nBottomMirrorsTop: the bottom arcs as the exact mirror of the top ones. Without it they are sampled
+' one row lower and come out less round; the shapes drawn before it existed were tuned to that
+Private Sub FillCurvedGradient2(ByVal nLeft As Long, ByVal nTop As Long, ByVal nRight As Long, ByVal nBottom As Long, ByVal nStartColor As Long, ByVal nEndColor As Long, ByVal nCurveTopLeft As Long, ByVal nCurveTopRight As Long, Optional ByVal nCurveBottomLeft As Long, Optional ByVal nCurveBottomRight As Long, Optional ByVal nBottomMirrorsTop As Boolean)
     Dim sngRedInc As Single, sngGreenInc As Single, sngBlueInc As Single
     Dim sngRed As Single, sngGreen As Single, sngBlue As Single
     Dim iCurvPixelsTopY As Long
     Dim iCurvPixelsBottomY As Long
+    Dim iBottomShift As Long
     Dim iCurvPixelsXLeft As Single
     Dim iCurvPixelsXRight As Single
     Dim iCurvPixelsXLeftInt As Long
@@ -19321,16 +19534,17 @@ Private Sub FillCurvedGradient2(ByVal nLeft As Long, ByVal nTop As Long, ByVal n
             Next
         End If
         
+        If nBottomMirrorsTop Then iBottomShift = 1
         For iY = nBottom - iCurvPixelsBottomY To nBottom - 1
-            If (nBottom - iY) <= nCurveBottomLeft Then
-                iCurvPixelsXLeft = nCurveBottomLeft - Sqr(nCurveBottomLeft ^ 2 - (nCurveBottomLeft + iY - nBottom) ^ 2)
+            If (nBottom - iY - iBottomShift) <= nCurveBottomLeft Then
+                iCurvPixelsXLeft = nCurveBottomLeft - Sqr(nCurveBottomLeft ^ 2 - (nCurveBottomLeft + iY - nBottom + iBottomShift) ^ 2)
                 iCurvPixelsXLeftInt = Round(iCurvPixelsXLeft) + 1
             Else
                 iCurvPixelsXLeft = 0
                 iCurvPixelsXLeftInt = 0
             End If
-            If (nBottom - iY) <= nCurveBottomRight Then
-                iCurvPixelsXRight = nCurveBottomRight - Sqr(nCurveBottomRight ^ 2 - (nCurveBottomRight + iY - nBottom) ^ 2)
+            If (nBottom - iY - iBottomShift) <= nCurveBottomRight Then
+                iCurvPixelsXRight = nCurveBottomRight - Sqr(nCurveBottomRight ^ 2 - (nCurveBottomRight + iY - nBottom + iBottomShift) ^ 2)
                 iCurvPixelsXRightInt = Round(iCurvPixelsXRight) + 1
             Else
                 iCurvPixelsXRight = 0
@@ -19343,7 +19557,7 @@ Private Sub FillCurvedGradient2(ByVal nLeft As Long, ByVal nTop As Long, ByVal n
                 If iCurvPixelsXLeftInt > 0 Then
                     For iX = iCurvPixelsXLeftInt - 1 To iCurvPixelsXLeftInt \ 2 - 1 Step -1
                         If iX < 0 Then Exit For
-                        iDistance = nCurveBottomLeft - (Sqr((nCurveBottomLeft - iX) ^ 2 + (nCurveBottomLeft + iY - nBottom) ^ 2))
+                        iDistance = nCurveBottomLeft - (Sqr((nCurveBottomLeft - iX) ^ 2 + (nCurveBottomLeft + iY - nBottom + iBottomShift) ^ 2))
                         If iDistance > 0 Then iDistance = 0
                         If iDistance > -1 Then
                             iDistance = (1 - Abs(iDistance)) * 100
@@ -19354,7 +19568,7 @@ Private Sub FillCurvedGradient2(ByVal nLeft As Long, ByVal nTop As Long, ByVal n
                 If iCurvPixelsXRightInt > 0 Then
                     For iX = iCurvPixelsXRightInt - 1 To iCurvPixelsXRightInt \ 2 - 1 Step -1
                         If iX < 0 Then Exit For
-                        iDistance = nCurveBottomRight - (Sqr((nCurveBottomRight - iX) ^ 2 + (nCurveBottomRight + iY - nBottom) ^ 2))
+                        iDistance = nCurveBottomRight - (Sqr((nCurveBottomRight - iX) ^ 2 + (nCurveBottomRight + iY - nBottom + iBottomShift) ^ 2))
                         If iDistance > 0 Then iDistance = 0
                         If iDistance > -1 Then
                             iDistance = (1 - Abs(iDistance)) * 100
@@ -19917,7 +20131,9 @@ Private Sub SetColors()
     mGlowColor = TranslatedColor(mGlowColor, ntRoleBack)
     
     mFlatBarColorInactive_ColorAutomatic = iFlatBarColorInactiveTab
-    If mFlatBarColorInactive_IsAutomatic Then
+    If mFlatBarColorInactive_SameAsTabs Then
+        mFlatBarColorInactive = mBackColorTabs
+    ElseIf mFlatBarColorInactive_IsAutomatic Then
         mFlatBarColorInactive = mFlatBarColorInactive_ColorAutomatic
     End If
     
@@ -20151,7 +20367,9 @@ Private Sub SetColors()
     SetHighlightMode
     
     mFlatTabsSeparationLineColor_ColorAutomatic = iFlatSeparationColorTabs
-    If mFlatTabsSeparationLineColor_IsAutomatic Then
+    If mFlatTabsSeparationLineColor_SameAsTabs Then
+        mFlatTabsSeparationLineColor = mBackColorTabs
+    ElseIf mFlatTabsSeparationLineColor_IsAutomatic Then
         mFlatTabsSeparationLineColor = mFlatTabsSeparationLineColor_ColorAutomatic
     End If
     mFlatBodySeparationLineColor_ColorAutomatic = iFlatSeparationColorBody
@@ -24366,7 +24584,8 @@ Private Sub RaiseError(ByVal Number As Long, Optional ByVal Source As Variant, O
     If mInIDE Then
         On Error Resume Next
         Err.Raise Number, Source, Description, HelpFile, HelpContext
-        MsgBox "Error " & Err.Number & ". " & Err.Description, vbCritical
+        ' A theme string skips what it cannot apply, one message per bad entry would be noise
+        If Not mApplyingTheme Then MsgBox "Error " & Err.Number & ". " & Err.Description, vbCritical
     Else
         Err.Raise Number, Source, Description, HelpFile, HelpContext
     End If
@@ -24631,7 +24850,7 @@ Attribute MinSizeNeeded.VB_ProcData.VB_Invoke_Property = ";Data"
                 If mTabData(mTabs - 1).Visible Then mZoneNewTabWidth = NewTabZoneWidth
             End If
         End If
-        iTotal = iTotal + pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels) + StripButtonsReserve + RowLostToEdges()
+        iTotal = iTotal + pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels) + StripStartFreeSpacePixels + StripButtonsReserve + RowLostToEdges()
         mZoneNewTabWidth = iZoneNewTabWidthPrev
     End If
     
@@ -24805,6 +25024,9 @@ Private Sub SetDPIScaledValues()
     mFlatBarHeightDPIScaled = mFlatBarHeight * mDPIScale
     mFlatBarGripHeightDPIScaled = mFlatBarGripHeight * mDPIScale
     mFlatTabBodyGapDPIScaled = mFlatTabBodyGap * mDPIScale
+    mFlatBarInsetDPIScaled = mFlatBarInset * mDPIScale
+    mFlatBarRoundnessDPIScaled = mFlatBarRoundness * mDPIScale
+    mFlatBarShaped = (mFlatBarInsetDPIScaled > 0) Or (mFlatBarRoundnessDPIScaled > 0)
     mFlatBodySeparationLineHeightDPIScaled = mFlatBodySeparationLineHeight * mDPIScale
     mTabIconDistanceToCaptionDPIScaled = cTabIconDistanceToCaption * mDPIScale
     mCloseButtonMarginDPIScaled = cCloseButtonMargin * mDPIScale
@@ -25588,7 +25810,7 @@ End Function
 
 
 Public Property Get Theme() As String
-Attribute Theme.VB_Description = "Returns/sets a value in string format that determines a set of property settings with a name, called ""theme""."
+Attribute Theme.VB_Description = "Returns/sets the name of the theme applied, one of the Themes collection, or ""Custom"". To apply the settings of a theme given as a string use ThemeString."
 Attribute Theme.VB_ProcData.VB_Invoke_Property = "pagNewTabThemes;Appearance"
 Attribute Theme.VB_MemberFlags = "200"
     If mCurrentTheme Is Nothing Then SetCurrentTheme
@@ -25623,6 +25845,25 @@ Public Property Let Theme(ByVal nValue As String)
     End If
     mCurrentThemeName = nValue
     ApplyThemeToControl mThemesCollection(mCurrentThemeName).Data, Me, Ambient.BackColor, Ambient.ForeColor
+End Property
+
+
+Public Property Get ThemeString() As String
+Attribute ThemeString.VB_Description = "Returns/sets the theme settings as a string. Setting it works as applying a theme: the themed properties the string does not name go back to their defaults. Unknown properties and invalid values are skipped without error; reading it back gives the string as applied."
+Attribute ThemeString.VB_MemberFlags = "400"
+    ThemeString = GetThemeStringFromControl(Me)
+End Property
+
+Public Property Let ThemeString(ByVal nValue As String)
+    Dim iTheme As NewTabTheme
+    
+    Set iTheme = New NewTabTheme
+    iTheme.ThemeString = nValue
+    ApplyThemeToControl iTheme.Data, Me, Ambient.BackColor, Ambient.ForeColor
+End Property
+
+Friend Property Let ApplyingTheme(ByVal nValue As Boolean)
+    mApplyingTheme = nValue
 End Property
 
 
@@ -25948,13 +26189,16 @@ Friend Property Get AmbientForeColor() As Long
     Err.Clear
 End Property
 
-Private Function GetAutomaticBackColorSelectedTab() As Long
+Private Function GetAutomaticBackColorSelectedTab(Optional ByVal nSameAsTabs As Variant) As Long
     Dim iBackColorTabs_H As Integer
     Dim iBackColorTabs_L As Integer
     Dim iBackColorTabs_S As Integer
     Dim iBCol As Long
     
-    If mStyle = ntStyleFlat Then
+    If IsMissing(nSameAsTabs) Then nSameAsTabs = mBackColorSelectedTab_SameAsTabs
+    If nSameAsTabs Then
+        GetAutomaticBackColorSelectedTab = mBackColorTabs
+    ElseIf mStyle = ntStyleFlat Then
 
         ' No high contrast branch here on purpose.
         iBCol = TranslatedColor(mBackColorTabs)
@@ -26760,6 +27004,8 @@ Private Sub DragSetSegment()
     Dim iViewLeft As Long
     Dim iViewRight As Long
     Dim iTabWidth As Long
+    Dim iRowStart As Long
+    Dim iRowEnd As Long
     
     mDragSegmentLeft = mDragTabRectAsTop(mTab).Left
     mDragSegmentRight = mDragTabRectAsTop(mTab).Right
@@ -26796,9 +27042,11 @@ Private Sub DragSetSegment()
         Next
         ' The tabs only reach as far as the longest row, but a drop after the last tab of any row
         ' lands up to where rows end, and the tab has to be able to get there
-        If mDragSegmentRight < (mBodyWidth - RowEndMargin()) Then mDragSegmentRight = mBodyWidth - RowEndMargin()
+        iRowEnd = mBodyWidth - RowEndMargin() - pScaleX(mStripEndFreeSpace, vbHimetric, vbPixels)
+        If mDragSegmentRight < iRowEnd Then mDragSegmentRight = iRowEnd
         ' Rows aligned at the end have their free room before the first tab, and a drop there lands in it
-        If mDragSegmentLeft > RowStartX() Then mDragSegmentLeft = RowStartX()
+        iRowStart = RowStartX() + StripStartFreeSpacePixels
+        If mDragSegmentLeft > iRowStart Then mDragSegmentLeft = iRowStart
     End If
     ' A scrolled strip only lets the tab travel inside the window; the rest is reached by scrolling
     If mStripScrolls Then
@@ -27950,6 +28198,18 @@ Friend Property Get FlatTabsSeparationLineColor_IsAutomatic() As Boolean
     FlatTabsSeparationLineColor_IsAutomatic = mFlatTabsSeparationLineColor_IsAutomatic
 End Property
 
+Friend Property Get BackColorSelectedTab_SameAsTabs() As Boolean
+    BackColorSelectedTab_SameAsTabs = mBackColorSelectedTab_SameAsTabs
+End Property
+
+Friend Property Get FlatBarColorInactive_SameAsTabs() As Boolean
+    FlatBarColorInactive_SameAsTabs = mFlatBarColorInactive_SameAsTabs
+End Property
+
+Friend Property Get FlatTabsSeparationLineColor_SameAsTabs() As Boolean
+    FlatTabsSeparationLineColor_SameAsTabs = mFlatTabsSeparationLineColor_SameAsTabs
+End Property
+
 Friend Property Get FlatBodySeparationLineColor_IsAutomatic() As Boolean
     FlatBodySeparationLineColor_IsAutomatic = mFlatBodySeparationLineColor_IsAutomatic
 End Property
@@ -29042,6 +29302,27 @@ Public Property Get StripEndFreeSpace() As Single
     StripEndFreeSpace = FixRoundingError(ToContainerSizeX(mStripEndFreeSpace, vbHimetric))
 End Property
 
+Public Property Let StripStartFreeSpace(ByVal nValue As Single)
+Attribute StripStartFreeSpace.VB_Description = "Returns/sets the size of an optional free space before the first tab (for top-oriented tabs that is the leftmost tab). This value is in units of the container."
+Attribute StripStartFreeSpace.VB_ProcData.VB_Invoke_PropertyPut = "pagNewTabStrip;Strip"
+    Dim iValue As Single
+
+    If nValue < 0 Then
+        RaiseError 380, TypeName(Me) ' invalid property value
+        Exit Property
+    End If
+    iValue = FromContainerSizeX(nValue, vbHimetric)
+    If Round(iValue * 10000) <> Round(mStripStartFreeSpace * 10000) Then
+        mStripStartFreeSpace = iValue
+        SetPropertyChanged "StripStartFreeSpace"
+        DrawDelayed
+    End If
+End Property
+
+Public Property Get StripStartFreeSpace() As Single
+    StripStartFreeSpace = FixRoundingError(ToContainerSizeX(mStripStartFreeSpace, vbHimetric))
+End Property
+
 Public Property Get MouseTab() As Long
 Attribute MouseTab.VB_Description = "Returns the index of the tab under the mouse. If there is no tab under the mouse it returns -1."
     MouseTab = mTabUnderMouse
@@ -29440,18 +29721,16 @@ Attribute SetTabsOrder.VB_Description = "Sets the tabs order using data previous
 End Sub
 
 Public Function GetThemeData() As String
-Attribute GetThemeData.VB_Description = "Returns a string with the current theme data. It can be later applied with SetThemeData."
-    GetThemeData = GetThemeStringFromControl(Me)
+Attribute GetThemeData.VB_Description = "Obsolete, use ThemeString."
+Attribute GetThemeData.VB_MemberFlags = "40"
+    GetThemeData = ThemeString
 End Function
 
 
 Public Sub SetThemeData(ByVal nThemeData As String)
-Attribute SetThemeData.VB_Description = "Applies a theme from data contained in a String. That string can be obtained with GetThemeData."
-    Dim iTheme As NewTabTheme
-    
-    Set iTheme = New NewTabTheme
-    iTheme.ThemeString = nThemeData
-    ApplyThemeToControl iTheme.Data, Me, Ambient.BackColor, Ambient.ForeColor
+Attribute SetThemeData.VB_Description = "Obsolete, use ThemeString."
+Attribute SetThemeData.VB_MemberFlags = "40"
+    ThemeString = nThemeData
 End Sub
 
 

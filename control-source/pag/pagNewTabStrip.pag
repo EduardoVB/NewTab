@@ -80,10 +80,17 @@ Begin VB.PropertyPage pagNewTabStrip
          Top             =   2430
          Width           =   1900
       End
-      Begin VB.TextBox txtStripEndFreeSpace 
+      Begin VB.TextBox txtStripStartFreeSpace 
          Height          =   310
          Left            =   2400
          TabIndex        =   54
+         Top             =   2790
+         Width           =   700
+      End
+      Begin VB.TextBox txtStripEndFreeSpace 
+         Height          =   310
+         Left            =   3160
+         TabIndex        =   55
          Top             =   2790
          Width           =   700
       End
@@ -284,7 +291,7 @@ Begin VB.PropertyPage pagNewTabStrip
       End
       Begin VB.Label lblStripEndFreeSpace 
          Alignment       =   1  'Right Justify
-         Caption         =   "StripEndFreeSpace:"
+         Caption         =   "Free space (start, end):"
          Height          =   230
          Left            =   60
          TabIndex        =   53
@@ -292,7 +299,7 @@ Begin VB.PropertyPage pagNewTabStrip
          Width           =   2280
       End
       Begin VB.Label lblStripEndFreeSpaceInfo 
-         Caption         =   "free space after the last tab (*)"
+         Caption         =   "before first, after last tab (*)"
          BeginProperty Font 
             Name            =   "Tahoma"
             Size            =   7.2
@@ -304,11 +311,11 @@ Begin VB.PropertyPage pagNewTabStrip
          EndProperty
          ForeColor       =   &H00C00000&
          Height          =   230
-         Left            =   3160
-         TabIndex        =   55
-         ToolTipText     =   "free space after the last tab, it shows what is behind the control"
+         Left            =   3920
+         TabIndex        =   56
+         ToolTipText     =   "StripStartFreeSpace before the first tab and StripEndFreeSpace after the last one, they show what is behind the control"
          Top             =   2830
-         Width           =   3400
+         Width           =   2640
       End
    End
    Begin VB.Frame fraTabSize 
@@ -695,6 +702,7 @@ Private mTabGeneralFixedWidth As Single
 Private mTabMinWidth As Single
 Private mTabMaxWidth As Single
 Private mStripEndFreeSpace As Single
+Private mStripStartFreeSpace As Single
 
 Private Sub PropertyPage_SelectionChanged()
     Dim iSC As NewTab
@@ -719,6 +727,7 @@ Private Sub PropertyPage_SelectionChanged()
     mTabMinWidth = iSC.TabMinWidth
     mTabMaxWidth = iSC.TabMaxWidth
     mStripEndFreeSpace = iSC.StripEndFreeSpace
+    mStripStartFreeSpace = iSC.StripStartFreeSpace
 
     SelectInComboByItemData cboTabOrientation, iSC.TabOrientation
     SelectInComboByItemData cboTabWidthStyle, iSC.TabWidthStyle
@@ -767,6 +776,7 @@ Private Sub PropertyPage_EditProperty(PropertyName As String)
         Case "TabMinWidth": txtTabMinWidth.SetFocus
         Case "TabMaxWidth": txtTabMaxWidth.SetFocus
         Case "StripEndFreeSpace": txtStripEndFreeSpace.SetFocus
+        Case "StripStartFreeSpace": txtStripStartFreeSpace.SetFocus
         Case "TabSeparation": txtTabSeparation.SetFocus
         Case "TabPaddingWidth": txtTabPaddingWidth.SetFocus
         Case "TabPaddingHeight": txtTabPaddingHeight.SetFocus
@@ -795,6 +805,7 @@ Private Sub PropertyPage_ApplyChanges()
     If iSC.TabPaddingWidth <> mTabPaddingWidth Then iSC.TabPaddingWidth = mTabPaddingWidth
     If iSC.TabPaddingHeight <> mTabPaddingHeight Then iSC.TabPaddingHeight = mTabPaddingHeight
     If SizeDiffers(iSC.StripEndFreeSpace, mStripEndFreeSpace) Then iSC.StripEndFreeSpace = mStripEndFreeSpace
+    If SizeDiffers(iSC.StripStartFreeSpace, mStripStartFreeSpace) Then iSC.StripStartFreeSpace = mStripStartFreeSpace
     If SizeDiffers(iSC.TabGeneralFixedWidth, mTabGeneralFixedWidth) Then iSC.TabGeneralFixedWidth = mTabGeneralFixedWidth
     If SizeDiffers(iSC.TabMinWidth, mTabMinWidth) Or SizeDiffers(iSC.TabMaxWidth, mTabMaxWidth) Then
         iSC.TabMaxWidth = 0
@@ -843,6 +854,8 @@ Private Sub LoadCombos()
     cboTabWidthStyle.AddItem ntTWTabCaptionWidthFillRows & " - ntTWTabCaptionWidthFillRows": cboTabWidthStyle.ItemData(cboTabWidthStyle.NewIndex) = ntTWTabCaptionWidthFillRows
     cboTabWidthStyle.AddItem ntTWGeneralFixedWidth & " - ntTWGeneralFixedWidth": cboTabWidthStyle.ItemData(cboTabWidthStyle.NewIndex) = ntTWGeneralFixedWidth
     cboTabWidthStyle.AddItem ntTWGeneralFixedWidthFillRows & " - ntTWGeneralFixedWidthFillRows": cboTabWidthStyle.ItemData(cboTabWidthStyle.NewIndex) = ntTWGeneralFixedWidthFillRows
+    cboTabWidthStyle.AddItem ntTWTabCaptionWidthWrap & " - ntTWTabCaptionWidthWrap": cboTabWidthStyle.ItemData(cboTabWidthStyle.NewIndex) = ntTWTabCaptionWidthWrap
+    cboTabWidthStyle.AddItem ntTWGeneralFixedWidthWrap & " - ntTWGeneralFixedWidthWrap": cboTabWidthStyle.ItemData(cboTabWidthStyle.NewIndex) = ntTWGeneralFixedWidthWrap
 
     cboTabHeightStyleForHorizontal.Clear
     cboTabHeightStyleForHorizontal.AddItem ntTHFill & " - ntTHFill": cboTabHeightStyleForHorizontal.ItemData(cboTabHeightStyleForHorizontal.NewIndex) = ntTHFill
@@ -879,6 +892,7 @@ Private Sub ShowAllValues()
     txtTabMinWidth.Text = CStr(mTabMinWidth)
     txtTabMaxWidth.Text = CStr(mTabMaxWidth)
     txtStripEndFreeSpace.Text = CStr(mStripEndFreeSpace)
+    txtStripStartFreeSpace.Text = CStr(mStripStartFreeSpace)
     mSettingText = False
 End Sub
 
@@ -979,6 +993,19 @@ Private Sub txtStripEndFreeSpace_Change()
 End Sub
 
 Private Sub txtStripEndFreeSpace_LostFocus()
+    ShowAllValues
+End Sub
+
+Private Sub txtStripStartFreeSpace_Change()
+    Dim iValue As Single
+
+    If mLoading Or mSettingText Then Exit Sub
+    If Not ReadSize(txtStripStartFreeSpace.Text, iValue) Then Exit Sub
+    mStripStartFreeSpace = iValue
+    ValueEdited
+End Sub
+
+Private Sub txtStripStartFreeSpace_LostFocus()
     ShowAllValues
 End Sub
 
@@ -1083,7 +1110,7 @@ Private Sub SetEnabledStates()
 
     iHorizontal = OrientationIsHorizontal(ComboValue(cboTabOrientation))
     iWidthStyle = EffectiveWidthStyle
-    iFixed = (iWidthStyle = ntTWGeneralFixedWidth) Or (iWidthStyle = ntTWGeneralFixedWidthFillRows)
+    iFixed = (iWidthStyle = ntTWGeneralFixedWidth) Or (iWidthStyle = ntTWGeneralFixedWidthFillRows) Or (iWidthStyle = ntTWGeneralFixedWidthWrap)
     SetRowEnabled lblTabsPerRow, txtTabsPerRow, (Not iHorizontal) And ((iWidthStyle = ntTWEqualWidth) Or (iWidthStyle = ntTWTabCaptionWidth) Or (iWidthStyle = ntTWGeneralFixedWidth))
     SetRowEnabled lblTabHeightStyleForHorizontal, cboTabHeightStyleForHorizontal, iHorizontal
     SetRowEnabled lblStripButtonsRow, cboStripButtonsRow, (ComboValue(cboTabsOverflow) = ntTOMultiRow)
@@ -1103,6 +1130,8 @@ Private Function WidthStyleName(ByVal nWidthStyle As Long) As String
         Case ntTWTabCaptionWidthFillRows: WidthStyleName = "TabCaptionWidthFillRows"
         Case ntTWGeneralFixedWidth: WidthStyleName = "GeneralFixedWidth"
         Case ntTWGeneralFixedWidthFillRows: WidthStyleName = "GeneralFixedWidthFillRows"
+        Case ntTWTabCaptionWidthWrap: WidthStyleName = "TabCaptionWidthWrap"
+        Case ntTWGeneralFixedWidthWrap: WidthStyleName = "GeneralFixedWidthWrap"
     End Select
 End Function
 
@@ -1115,9 +1144,11 @@ Private Sub ShowWidthStyleInfo()
         Case ntTWEqualWidth: iText = "all equal, TabsPerRow in a row"
         Case ntTWAuto: iText = "Auto = " & WidthStyleName(mAutoWidthStyle)
         Case ntTWStretchToFill: iText = "caption widths, stretched to fill"
-        Case ntTWTabCaptionWidthFillRows: iText = "caption widths, rows filled"
+        Case ntTWTabCaptionWidthFillRows: iText = "caption widths, rows stretched"
         Case ntTWGeneralFixedWidth: iText = "all TabGeneralFixedWidth wide"
-        Case ntTWGeneralFixedWidthFillRows: iText = "the same, rows filled"
+        Case ntTWGeneralFixedWidthFillRows: iText = "fixed width, rows stretched"
+        Case ntTWTabCaptionWidthWrap: iText = "caption widths, rows wrapped"
+        Case ntTWGeneralFixedWidthWrap: iText = "fixed width, rows wrapped"
     End Select
     lblTabWidthStyleInfo.Caption = iText
     lblTabWidthStyleInfo.ToolTipText = iText
@@ -1159,6 +1190,7 @@ Private Sub UpdatePreview()
     mPreview.TabsOverflow = ComboValue(cboTabsOverflow)
     mPreview.StripButtonsRow = ComboValue(cboStripButtonsRow)
     mPreview.StripEndFreeSpace = PreviewSizeX(mStripEndFreeSpace)
+    mPreview.StripStartFreeSpace = PreviewSizeX(mStripStartFreeSpace)
     mPreview.WordWrap = (chkWordWrap.Value = vbChecked)
     mPreview.TabSeparation = mTabSeparation
     mPreview.TabPaddingWidth = mTabPaddingWidth

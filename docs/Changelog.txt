@@ -1,3 +1,12 @@
+2026-11-25 Changed to OLE version 17.
+2026-11-25 Updted documentation.
+2026-11-25 Added new themes: Indicator and Underline theme families.
+2026-11-25 Added ntBorderNone option to FlatBorderMode: only FlatBodySeparationLineHeight is displayed, allowing new visual options.
+2026-11-24 Added property StripStartFreeSpace that is similar to StripEndFreeSpace but goes in the opposite side of the strip.
+2026-11-24 Added FlatBarInset and FlatBarRoundness properties.
+2026-11-24 NewTabTheme.ThemeString property is now publicly readable (read-only, use ThemeString property of the control to set the current theme string). Now you can set, for example: NewTab1.ThemeString = NewTab1.Themes("Silver").ThemeString
+2026-11-24 GetThemeData and SetThemeData are now hidden, left for compatibility. These operations are now handled by the new ThemeString property.
+2026-11-24 Added ThemeString property
 2026-11-11 update in mBSSubclass.bas (just code).
 2026-11-10 Code updated for x64 (for twinBASIC). The OCX file didn't change.
 2026-10-31 Removed the restriction that prevented loading *.ico files from the Icons properties page.

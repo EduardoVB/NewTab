@@ -52,6 +52,8 @@ Public Const cPropDef_FlatBarHeight As Long = 3
 Public Const cPropDef_FlatBarGripHeight As Long = -5
 Public Const cPropDef_FlatBarPosition As Long = ntBarPositionTop
 Public Const cPropDef_FlatTabBodyGap As Long = 0
+Public Const cPropDef_FlatBarInset As Long = 0
+Public Const cPropDef_FlatBarRoundness As Long = 0
 Public Const cPropDef_CanReorderTabs As Boolean = False
 Public Const cPropDef_TDIMode As Long = ntTDIModeNone
 Public Const cPropDef_TDIDefaultTabCaption As String = "Default tab"
@@ -67,6 +69,7 @@ Public Const cPropDef_TabMinWidth As Long = 0
 Public Const cPropDef_TabGeneralFixedWidth As Long = 3175 ' Himetric: 1.25 inch, 120 pixels at 96 DPI
 Public Const cPropDef_SubclassingMethod As Long = ntSMSetWindowSubclass
 Public Const cPropDef_StripEndFreeSpace As Long = 0
+Public Const cPropDef_StripStartFreeSpace As Long = 0
 Public Const cPropDef_CaptionAlignment As Long = ntAlignmentCenter
 Public Const cPropDef_CloseButtonColorMouseHover As Long = vbRed
 

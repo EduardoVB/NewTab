@@ -23,7 +23,8 @@ Private mCustom As Boolean
 Private mTag As String
 Private mThemeString As String
 
-Friend Property Get ThemeString() As String
+Public Property Get ThemeString() As String
+Attribute ThemeString.VB_Description = "Returns the settings of the theme as a string, in the format the ThemeString property of the control takes."
     If mThemeString = "" Then
         MakeThemeString
     End If
@@ -46,6 +47,7 @@ Friend Property Let ThemeString(nThemeString As String)
     Dim s4() As String
     Dim c3 As Long
     Dim iProp As cPropertyData
+    Dim iValue As Variant
     
     Set mData = New Collection
     mThemeString = ""
@@ -54,21 +56,40 @@ Friend Property Let ThemeString(nThemeString As String)
     For c3 = 0 To UBound(s3)
         s4 = Split(s3(c3), "=") ' property name = property value
         If UBound(s4) = 1 Then
-            Set iProp = New cPropertyData
-            iProp.Name = s4(0)
-            If IsNumeric(s4(1)) Then
-                iProp.Value = Val(s4(1))
-                If iProp.Value = Int(iProp.Value) Then
-                    iProp.Value = CLng(iProp.Value)
+            If Trim$(s4(0)) <> "" Then
+                If ParseStoredValue(s4(1), iValue) Then
+                    Set iProp = New cPropertyData
+                    iProp.Name = Trim$(s4(0))
+                    iProp.Value = iValue
+                    ' A repeated name: the last one wins
+                    If DataHasProperty(iProp.Name) Then mData.Remove iProp.Name
+                    mData.Add iProp, iProp.Name
                 End If
-            Else
-                iProp.Value = s4(1)
             End If
-            mData.Add iProp, iProp.Name
         End If
     Next
     TranslateLegacyPropertyNames
 End Property
+
+' A value is a number or one of the letters GetPropertyValue in mNewTabThemes takes. Anything else
+' would be applied as 0 there
+Private Function ParseStoredValue(ByVal nText As String, ByRef nValue As Variant) As Boolean
+    nText = Trim$(nText)
+    nValue = Empty
+    Select Case UCase$(nText)
+        Case "A", "B", "F"
+            nValue = UCase$(nText)
+            ParseStoredValue = True
+        Case Else
+            If IsNumeric(nText) Then
+                On Error Resume Next
+                nValue = Val(nText)
+                If nValue = Int(nValue) Then nValue = CLng(nValue)
+                ParseStoredValue = (Err.Number = 0)
+                Err.Clear
+            End If
+    End Select
+End Function
 
 Friend Property Get Data() As Collection
     Set Data = mData

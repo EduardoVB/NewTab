@@ -6,7 +6,7 @@ NewTab is a tab control for VB6. It is a drop-in replacement for the Microsoft S
 Beyond SSTab, it adds:
 - Five styles (Style): the two of SSTab (tabbed dialog and property page), TabStrip, Flat and Windows (drawn with the Windows visual styles).
 - Twelve tab orientations (TabOrientation), including tabs at the right or bottom end of a side, and side tabs with horizontal captions.
-- Themes (Theme): named sets of appearance settings. 83 are built in, and custom themes can be saved to a file, to the registry or to the form.
+- Themes (Theme): named sets of appearance settings. 93 are built in, and custom themes can be saved to a file, to the registry or to the form.
 - Two TDI modes (TDIMode), "Tabbed Document Interface": one where each tab is a copy of a set of controls, and one where each tab hosts a form, like a tabbed MDI.
 - Close buttons (CloseButton), a new tab button (NewTabButton), and a scrolling tab strip with a tab list (TabsOverflow).
 - Tab reordering by dragging (CanReorderTabs).
@@ -98,6 +98,7 @@ BackColorSelectedTab property:
 	Returns or sets the color of the selected tab and of the body (the area where the contained controls are).
 	
 	While it is not set, it is calculated from BackColorTabs: the same color, or a variant of it in the Flat style.
+	With -2 (ntColorSameAsTabs) it is always the same color as BackColorTabs, also in the Flat style, and follows it when it changes. -1 (ntColorAutomatic) goes back to the calculated color. Reading it returns the color in use, not -1 or -2 (see NTSpecialColorConstants).
 	If ChangeControlsBackColor is True, the contained controls that have this color as their BackColor follow it when it changes.
 	While the tabs are drawn with the Windows visual styles, the body and the selected tab are painted by Windows and this color is not used for them.
 	
@@ -338,14 +339,15 @@ EndOfTabs property:
 FlatBarColorHighlighted property:
 	Type: Long
 	Returns or sets the color of the bar of a tab under the mouse, in the Flat style.
-	While it is not set, it is a tint of FlatBarColorSelectedTab: that color mixed at 60% with BackColorTabs.
+	While it is not set, it is a tint of FlatBarColorSelectedTab: that color mixed at 60% with BackColorTabs. A tab with a bar color of its own for the selected state (TabCustomColor with ntCCFlatBarColorSelectedTab) gets the tint of that color, the one it will have when it is selected.
 	The bar is shown when HighlightMode has the ntHLFlatBar flag.
 
 
 FlatBarColorInactive property:
 	Type: Long
 	Returns or sets the color of the bar of the inactive tabs, in the Flat style.
-	The inactive tabs show a bar when HighlightMode has the ntHLFlatBar flag. Some themes hide it by giving it the background color of the tabs.
+	The inactive tabs show a bar when HighlightMode has the ntHLFlatBar flag.
+	With -2 (ntColorSameAsTabs) the bar has the background color of each tab, also of a tab with a color of its own (TabCustomColor), so it is not seen, and it follows that color when it changes. -1 (ntColorAutomatic) goes back to the automatic color. Reading it returns the color in use, not -1 or -2 (see NTSpecialColorConstants).
 
 
 FlatBarColorSelectedTab property:
@@ -368,10 +370,25 @@ FlatBarHeight property:
 	The value is scaled by the DPI. It can be from 0 to 15; the default is 3.
 
 
+FlatBarInset property:
+	Type: Long
+	Returns or sets how far, in pixels, the bar of the tabs is kept from each end of the tab in the Flat style, so that the bar is shorter than the tab. The highlight background still covers the whole tab.
+	The value is scaled by the DPI. It can be from 0 to 50; the default is 0, the bar from end to end. The bar is never shorter than one pixel.
+	The distance is measured along the side of the tab where the bar is, so in the orientations at the left or the right it is vertical. Where the bar no longer reaches, the tab shows the edge it has without a bar.
+	Unlike TabSeparation, it doesn't leave space between the tabs without the highlight.
+
+
 FlatBarPosition property:
 	Type: NTFlatBarPositionConstants
 	Returns or sets on which side of the tab the bar is drawn in the Flat style: ntBarPositionTop (default), on the outer side of the tab, or ntBarPositionBottom, on the side of the body.
 	Top and bottom are as seen with the tabs at the top; in the other orientations the bar turns with the tabs.
+
+
+FlatBarRoundness property:
+	Type: Long
+	Returns or sets the radius, in pixels, of the ends of the bar of the tabs in the Flat style.
+	The value is scaled by the DPI. It can be from 0 to 15, and is limited to half of the height of the bar, which gives fully round ends. With 0 (the default) the ends are square, and only the corners of the tab cut them.
+	It is meant mainly for a bar shorter than the tab, with FlatBarInset, but it also works with a bar from end to end.
 
 
 FlatBodySeparationLineColor property:
@@ -384,11 +401,13 @@ FlatBodySeparationLineHeight property:
 	Returns or sets the height, in pixels, of the line between the tabs and the body, in the Flat style. 0 draws no line.
 	The value is scaled by the DPI, except a height of 1, which stays one pixel at any DPI. It can be from 0 to 50; the default is 1.
 	With a value other than 1 the top corners of the body are square. With 0, they are rounded only under a tab whose bottom is closed, so the side of the body doesn't end in the air.
+	With FlatBorderMode set to ntBorderNone, the line runs along the whole control, also under the selected tab.
 
 
 FlatBorderColor property:
 	Type: Long
 	Returns or sets the color of the border in the Flat style.
+	It is not used with FlatBorderMode set to ntBorderNone.
 
 
 FlatBorderMode property:
@@ -398,6 +417,7 @@ FlatBorderMode property:
 	Values:
 	ntBorderTabs (default): around the body and all the tabs.
 	ntBorderSelectedTab: around the body and the selected tab only.
+	ntBorderNone: no border. The line between the tabs and the body (FlatBodySeparationLineHeight) runs along the whole control, also under the selected tab and where there are no tabs, and the corners of the body on the side of the tabs are square. For no line either, set FlatBodySeparationLineHeight to 0.
 	
 	With ntBorderSelectedTab, when the selected tab or the tab under the mouse is at an end of the front row and rounds its bottom together with the body, the stretch of border under its curve is left open, and what is behind shows there. That is intended.
 
@@ -420,7 +440,7 @@ FlatRoundnessTabs property:
 FlatRoundnessTop property:
 	Type: Long
 	Returns or sets the radius, in pixels, of the corners of the body on the side of the tabs, in the Flat style. 0 makes them square.
-	The corners are rounded only where no tab covers them.
+	The corners are rounded only where no tab covers them. With FlatBorderMode set to ntBorderNone they are always square.
 	The value is scaled by the DPI. It can be from 0 to 100; the default is 8.
 	With rounded corners, FitToClientArea clips the contained controls to them.
 
@@ -454,6 +474,7 @@ FlatTabBorderColorSelectedTab property:
 FlatTabsSeparationLineColor property:
 	Type: Long
 	Returns or sets the color of the lines between the tabs, in the Flat style.
+	With -2 (ntColorSameAsTabs) the lines have the background color of each tab, so they are not seen, and follow that color when it changes. -1 (ntColorAutomatic) goes back to the automatic color. Reading it returns the color in use, not -1 or -2 (see NTSpecialColorConstants).
 
 
 Font property:
@@ -707,7 +728,7 @@ MaskColor property:
 MinSizeNeeded property:
 	Type: Single (Read only)
 	Returns the minimum width of the control (or height, for the side orientations) needed to show all the tabs in one row, in units of the container.
-	It counts the visible tabs and the new tab button.
+	It counts the visible tabs and the new tab button, the free spaces at the ends of the strip (StripStartFreeSpace and StripEndFreeSpace), and the buttons at the end of the strip.
 
 
 MouseIcon property:
@@ -967,7 +988,18 @@ StripButtonsRow property:
 StripEndFreeSpace property:
 	Type: Single
 	Returns or sets a space that is left free after the last tab, in units of the container. The tabs don't use it, also when they are stretched to fill the row.
-	"After the last tab" is to the right with the tabs at the top, and it follows the orientation and RightToLeft.
+	"After the last tab" is to the right with the tabs at the top, and it follows the orientation and RightToLeft. It is after the last tab also in the orientations with the tabs aligned at the other end (ntTabOrientationTopRight, ntTabOrientationBottomRight, ntTabOrientationLeftTop and ntTabOrientationRightBottom).
+	A negative value raises error 380. The default is 0.
+	If the strip has buttons at its end (close, new tab, list), the free space is outside them, at the edge of the control.
+	
+	Note: in earlier versions, in those four orientations this space was left before the first tab. For a space there, use StripStartFreeSpace.
+
+
+StripStartFreeSpace property:
+	Type: Single
+	Returns or sets a space that is left free before the first tab, in units of the container. The tabs don't use it, also when they are stretched to fill the row; the body keeps its full width.
+	"Before the first tab" is to the left with the tabs at the top, and it follows the orientation and RightToLeft. It is before the first tab also in the orientations with the tabs aligned at the other end.
+	With several rows it is left in every row. The sheets behind the rows are not shortened by it.
 	A negative value raises error 380. The default is 0.
 
 
@@ -1121,7 +1153,7 @@ TabFixedWidth property:
 
 TabGeneralFixedWidth property:
 	Type: Single
-	Returns or sets the width of all the tabs when TabWidthStyle is ntTWGeneralFixedWidth or ntTWGeneralFixedWidthFillRows, in units of the container.
+	Returns or sets the width of all the tabs when TabWidthStyle is ntTWGeneralFixedWidth, ntTWGeneralFixedWidthFillRows or ntTWGeneralFixedWidthWrap, in units of the container.
 	With those styles, TabMinWidth and TabMaxWidth are not used. The tabs that have a TabFixedWidth keep theirs.
 	It can't be 0: the minimum is 150 twips, and a smaller value raises error 380. The default is 1.25 inches (120 pixels at 96 DPI).
 
@@ -1209,15 +1241,15 @@ TabMaxWidth property:
 	Type: Single
 	Returns or sets the maximum width of the tabs, in units of the container. 0 (default) means no maximum.
 	It applies when the width of the tabs comes from their captions. A caption that doesn't fit is wrapped in two lines if WordWrap is True, or cut with an ellipsis if not.
-	With ntTWTabStripEmulation and ntTWStretchToFill, the tabs can be wider than this when they are stretched to fill the rows.
-	It doesn't apply with ntTWEqualWidth, and setting it then at design time raises error 380. With ntTWGeneralFixedWidth it is not used.
+	With ntTWTabStripEmulation, ntTWStretchToFill and ntTWTabCaptionWidthFillRows, the tabs can be wider than this when they are stretched to fill the rows.
+	It doesn't apply with ntTWEqualWidth, and setting it then at design time raises error 380. With the three ntTWGeneralFixedWidth styles it is not used.
 	The minimum is 150 twips.
 
 
 TabMinWidth property:
 	Type: Single
 	Returns or sets the minimum width of the tabs, in units of the container. 0 (default) means no minimum.
-	It applies when the width of the tabs comes from their captions. It doesn't apply with ntTWEqualWidth, and setting it then at design time raises error 380. With ntTWGeneralFixedWidth it is not used.
+	It applies when the width of the tabs comes from their captions. It doesn't apply with ntTWEqualWidth, and setting it then at design time raises error 380. With the three ntTWGeneralFixedWidth styles it is not used.
 	If it is greater than TabMaxWidth, TabMaxWidth is raised to it.
 
 
@@ -1364,7 +1396,8 @@ TabToolTipText property:
 TabTransition property:
 	Type: NTAnimationSpeedConstants
 	Returns or sets a value that determines whether the change of tab is shown with a smooth transition effect, and its speed. The default is ntAnimationNone: the new tab is shown at once.
-	It works only at run time and when the animations of Windows are turned on.
+	The picture of the previous tab fades out over the new one, in 90 ms (ntAnimationFaster) to 700 ms (ntAnimationSlower).
+	It works only at run time, when the animations of Windows are turned on and the form is in the foreground.
 
 
 TabVisible property:
@@ -1388,9 +1421,11 @@ TabWidthStyle property:
 	ntTWTabCaptionWidth: each tab is as wide as its caption and icon need, within TabMinWidth and TabMaxWidth. A new row starts every TabsPerRow tabs. If a row doesn't fit, its tabs are made narrower.
 	ntTWTabStripEmulation: like the TabStrip control: each tab as wide as its caption, and when they don't fit in one row, they are distributed evenly in several rows and stretched so that every row fills the width of the control. If they fit in one row, they are not stretched.
 	ntTWStretchToFill: like ntTWTabStripEmulation, but a single row is also stretched to fill the width.
-	ntTWTabCaptionWidthFillRows: each tab as wide as its caption; when they don't fit in one row a new row is started, without distributing them evenly, so one row can have eight tabs and the next one one. With several rows, each row is stretched to fill the width.
+	ntTWTabCaptionWidthFillRows: each tab as wide as its caption; when they don't fit in one row a new row is started, without distributing them evenly, so one row can have eight tabs and the next one one. The rows that are full are stretched to fill the width; the last one is not.
+	ntTWTabCaptionWidthWrap: like ntTWTabCaptionWidthFillRows, but no row is stretched: every tab keeps the width of its caption.
 	ntTWGeneralFixedWidth: all the tabs have the width of TabGeneralFixedWidth, TabsPerRow per row.
-	ntTWGeneralFixedWidthFillRows: all the tabs start with the width of TabGeneralFixedWidth, and the rows are filled as with ntTWTabCaptionWidthFillRows.
+	ntTWGeneralFixedWidthFillRows: all the tabs start with the width of TabGeneralFixedWidth, and the rows are filled as with ntTWTabCaptionWidthFillRows, with the full rows stretched.
+	ntTWGeneralFixedWidthWrap: all the tabs have the width of TabGeneralFixedWidth, and the rows are filled as with ntTWTabCaptionWidthWrap, without stretching.
 	
 	ntTWAuto resolves to:
 	- in a TDI mode, or with the new tab button: ntTWTabCaptionWidthFillRows;
@@ -1453,6 +1488,7 @@ Theme property:
 	A theme is a named set of property settings, mostly of appearance: colors, style, highlight, Flat settings and others. Setting Theme applies those settings once: they are written into the properties, saved with the form like any other setting, and can be changed afterwards. The control doesn't keep a link to the theme.
 	Reading Theme returns the name of the theme that matches the current settings, or "Custom" if none matches. So after changing a property of a theme by hand, it returns "Custom".
 	The names are not case sensitive. A name that doesn't exist raises error 380.
+	To apply settings given as a string, for example a theme that a program keeps on its own, use ThemeString.
 	
 	The fonts, the texts and the colors of the strip buttons are not part of the themes.
 	The Themes page of the property pages shows the themes with a preview, and allows to save custom themes to a file, to the registry, or to the form.
@@ -1462,6 +1498,20 @@ Themes property:
 	Type: NewTabThemes (Read only)
 	Returns the collection of the available themes, as NewTabTheme objects: the built-in ones and the custom ones saved by the developer.
 	Their names can be set in the Theme property.
+
+
+ThemeString property:
+	Type: String (Not available at design time)
+	Returns or sets the settings of the theme properties as a String, at run time.
+	Setting it works as setting Theme: the theme properties that the string does not name go back to their defaults, and the ones it names are set. Names of properties that are not part of the themes, and values that a property does not accept, are skipped without raising an error; reading ThemeString afterwards gives the string as it was applied.
+	Reading it returns the current settings, also when they don't match any theme. The string of a theme of the collection is in the ThemeString property of its NewTabTheme object.
+	A program that wants its own themes can keep their strings, for example in a file or in its database, and apply them with this property.
+	
+	' The Pills theme with another color for the selected tab 
+	Dim iStr As String
+	iStr = NewTab1.Themes("Pills").ThemeString
+	NewTab1.ThemeString = iStr & "|HighlightColorSelectedTab=" & CStr(RGB(0, 120, 80))
+	
 
 
 ToolTipText property:
@@ -1701,13 +1751,6 @@ GetTabWidth function:
 	The new tab button is accepted, at the index Tabs.
 
 
-GetThemeData function:
-	Return Type:	String
-	No parameters.
-
-	Returns a String with the current settings of the theme properties. It can be applied later, to this or another NewTab, with SetThemeData.
-
-
 IsThemed function:
 	Return Type:	Boolean
 	No parameters.
@@ -1800,13 +1843,6 @@ SetTabsOrder method:
 
 	Restores an order of the tabs saved with GetTabsOrder.
 	CanReorderTabs must be True; if not, error 1381 is raised.
-
-
-SetThemeData method:
-	Parameter(s):
-	    In	Required	nThemeData	As	String
-
-	Applies the theme settings contained in a String, as returned by GetThemeData.
 
 
 ShowWhatsThis method:
@@ -2214,6 +2250,11 @@ Name property:
 	Returns the name of the theme, the one used in the Theme property.
 
 
+ThemeString property:
+	Type: String (Read only)
+	Returns the settings of the theme as a String, in the format that the ThemeString property of the NewTab control takes. It can be changed and applied with that property, without changing the theme.
+
+
 *NewTabThemes object*
 - The collection of the available themes, as NewTabTheme objects: the built-in ones followed by the custom ones. It is returned by the Themes property, and can be walked with For Each.
 
@@ -2435,6 +2476,9 @@ What the border goes around in the Flat style, for the FlatBorderMode property.
 	ntBorderSelectedTab = 1
 	Around the body and the selected tab only.
 
+	ntBorderNone = 2
+	No border. The line between the tabs and the body runs along the whole control, also under the selected tab.
+
 
 NTHighlightModeFlagsConstants ENUMERATION
 
@@ -2618,6 +2662,20 @@ How the pictures of the tabs are scaled to the DPI, for the ScalePicturesForDPI 
 
 	ntScalePicturesBalanced = 3
 	Scaled with a balance of both (default).
+
+
+NTSpecialColorConstants ENUMERATION
+
+Special values for some color properties.
+-1 (ntColorAutomatic) can be set in the color properties that have an automatic value (the ones whose description says what they follow "while it is not set"), to go back to it.
+-2 (ntColorSameAsTabs) is accepted only by BackColorSelectedTab, FlatBarColorInactive and FlatTabsSeparationLineColor.
+These values are kept in the form and in the themes; reading those three properties returns the color in use.
+
+	ntColorSameAsTabs = -2
+	The background color of the tabs, and it follows it when it changes. Only for BackColorSelectedTab, FlatBarColorInactive and FlatTabsSeparationLineColor.
+
+	ntColorAutomatic = -1
+	The automatic color: the property goes back to the color that the control calculates or inherits.
 
 
 NTStripButtonsRowConstants ENUMERATION
@@ -2875,13 +2933,19 @@ How the width of the tabs is decided, for the TabWidthStyle property.
 	Like ntTWTabStripEmulation, and a single row is also stretched.
 
 	ntTWTabCaptionWidthFillRows = 5
-	As wide as the caption, filling each row before starting the next one.
+	As wide as the caption, filling each row before starting the next one. The full rows are stretched.
 
 	ntTWGeneralFixedWidth = 6
 	All with the width of TabGeneralFixedWidth, TabsPerRow per row.
 
 	ntTWGeneralFixedWidthFillRows = 7
-	All starting with the width of TabGeneralFixedWidth, filling each row before starting the next one.
+	All starting with the width of TabGeneralFixedWidth, filling each row before starting the next one. The full rows are stretched.
+
+	ntTWTabCaptionWidthWrap = 8
+	As wide as the caption, filling each row before starting the next one, without stretching any row.
+
+	ntTWGeneralFixedWidthWrap = 9
+	All with the width of TabGeneralFixedWidth, filling each row before starting the next one, without stretching any row.
 
 
 NTTDIFormsIconSizeConstants ENUMERATION

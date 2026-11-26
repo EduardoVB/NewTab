@@ -275,10 +275,10 @@ Begin VB.PropertyPage pagNewTabAppearance
    End
    Begin VB.Frame fraFlat 
       Caption         =   "Flat (only when the appearance is flat)"
-      Height          =   3600
+      Height          =   3980
       Left            =   90
       TabIndex        =   22
-      Top             =   3130
+      Top             =   2990
       Width           =   6624
       Begin VB.ComboBox cboFlatBorderMode 
          Height          =   300
@@ -293,56 +293,70 @@ Begin VB.PropertyPage pagNewTabAppearance
          Left            =   2400
          Style           =   2  'Dropdown List
          TabIndex        =   27
-         Top             =   630
+         Top             =   600
          Width           =   1900
       End
       Begin VB.TextBox txtFlatBarHeight 
          Height          =   310
          Left            =   2400
          TabIndex        =   30
-         Top             =   990
+         Top             =   930
          Width           =   700
       End
       Begin VB.TextBox txtFlatBarGripHeight 
          Height          =   310
          Left            =   2400
          TabIndex        =   33
-         Top             =   1350
+         Top             =   1260
+         Width           =   700
+      End
+      Begin VB.TextBox txtFlatBarInset 
+         Height          =   310
+         Left            =   2400
+         TabIndex        =   36
+         Top             =   1590
+         Width           =   700
+      End
+      Begin VB.TextBox txtFlatBarRoundness 
+         Height          =   310
+         Left            =   2400
+         TabIndex        =   39
+         Top             =   1920
          Width           =   700
       End
       Begin VB.TextBox txtFlatBodySeparationLineHeight 
          Height          =   310
          Left            =   2400
-         TabIndex        =   36
-         Top             =   1710
+         TabIndex        =   42
+         Top             =   2250
          Width           =   700
       End
       Begin VB.TextBox txtFlatTabBodyGap 
          Height          =   310
          Left            =   2400
-         TabIndex        =   39
-         Top             =   2070
+         TabIndex        =   45
+         Top             =   2580
          Width           =   700
       End
       Begin VB.TextBox txtFlatRoundnessTop 
          Height          =   310
          Left            =   2400
-         TabIndex        =   42
-         Top             =   2430
+         TabIndex        =   48
+         Top             =   2910
          Width           =   700
       End
       Begin VB.TextBox txtFlatRoundnessBottom 
          Height          =   310
          Left            =   2400
-         TabIndex        =   45
-         Top             =   2790
+         TabIndex        =   51
+         Top             =   3240
          Width           =   700
       End
       Begin VB.TextBox txtFlatRoundnessTabs 
          Height          =   310
          Left            =   2400
-         TabIndex        =   48
-         Top             =   3150
+         TabIndex        =   54
+         Top             =   3570
          Width           =   700
       End
       Begin VB.Label lblFlatBorderMode 
@@ -355,7 +369,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Width           =   2280
       End
       Begin VB.Label lblFlatBorderModeInfo 
-         Caption         =   "all the tabs or the active one"
+         Caption         =   "all tabs, active tab or none"
          BeginProperty Font 
             Name            =   "Tahoma"
             Size            =   7.2
@@ -369,7 +383,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Height          =   230
          Left            =   4360
          TabIndex        =   25
-         ToolTipText     =   "all the tabs or the active one"
+         ToolTipText     =   "all tabs, active tab or none"
          Top             =   310
          Width           =   2200
       End
@@ -379,7 +393,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Height          =   230
          Left            =   60
          TabIndex        =   26
-         Top             =   670
+         Top             =   640
          Width           =   2280
       End
       Begin VB.Label lblFlatBarPositionInfo 
@@ -398,7 +412,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Left            =   4360
          TabIndex        =   28
          ToolTipText     =   "side of the tab with the bar"
-         Top             =   670
+         Top             =   640
          Width           =   2200
       End
       Begin VB.Label lblFlatBarHeight 
@@ -407,7 +421,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Height          =   230
          Left            =   60
          TabIndex        =   29
-         Top             =   1030
+         Top             =   970
          Width           =   2280
       End
       Begin VB.Label lblFlatBarHeightInfo 
@@ -426,7 +440,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Left            =   3160
          TabIndex        =   31
          ToolTipText     =   "0 to 15 pixels (*)"
-         Top             =   1030
+         Top             =   970
          Width           =   3400
       End
       Begin VB.Label lblFlatBarGripHeight 
@@ -435,7 +449,7 @@ Begin VB.PropertyPage pagNewTabAppearance
          Height          =   230
          Left            =   60
          TabIndex        =   32
-         Top             =   1390
+         Top             =   1300
          Width           =   2280
       End
       Begin VB.Label lblFlatBarGripHeightInfo 
@@ -454,7 +468,63 @@ Begin VB.PropertyPage pagNewTabAppearance
          Left            =   3160
          TabIndex        =   34
          ToolTipText     =   "-50 to 50 pixels; negative is a notch (*)"
-         Top             =   1390
+         Top             =   1300
+         Width           =   3400
+      End
+      Begin VB.Label lblFlatBarInset 
+         Alignment       =   1  'Right Justify
+         Caption         =   "FlatBarInset:"
+         Height          =   230
+         Left            =   60
+         TabIndex        =   35
+         Top             =   1630
+         Width           =   2280
+      End
+      Begin VB.Label lblFlatBarInsetInfo 
+         Caption         =   "bar away from the tab ends, 0 to 50 pixels (*)"
+         BeginProperty Font 
+            Name            =   "Tahoma"
+            Size            =   7.2
+            Charset         =   0
+            Weight          =   400
+            Underline       =   0   'False
+            Italic          =   0   'False
+            Strikethrough   =   0   'False
+         EndProperty
+         ForeColor       =   &H00C00000&
+         Height          =   230
+         Left            =   3160
+         TabIndex        =   37
+         ToolTipText     =   "bar away from the tab ends, 0 to 50 pixels (*)"
+         Top             =   1630
+         Width           =   3400
+      End
+      Begin VB.Label lblFlatBarRoundness 
+         Alignment       =   1  'Right Justify
+         Caption         =   "FlatBarRoundness:"
+         Height          =   230
+         Left            =   60
+         TabIndex        =   38
+         Top             =   1960
+         Width           =   2280
+      End
+      Begin VB.Label lblFlatBarRoundnessInfo 
+         Caption         =   "round ends of the bar, 0 to 15 pixels (*)"
+         BeginProperty Font 
+            Name            =   "Tahoma"
+            Size            =   7.2
+            Charset         =   0
+            Weight          =   400
+            Underline       =   0   'False
+            Italic          =   0   'False
+            Strikethrough   =   0   'False
+         EndProperty
+         ForeColor       =   &H00C00000&
+         Height          =   230
+         Left            =   3160
+         TabIndex        =   40
+         ToolTipText     =   "round ends of the bar, 0 to 15 pixels (*)"
+         Top             =   1960
          Width           =   3400
       End
       Begin VB.Label lblFlatBodySeparationLineHeight 
@@ -462,9 +532,9 @@ Begin VB.PropertyPage pagNewTabAppearance
          Caption         =   "FlatBodySepLineHeight:"
          Height          =   230
          Left            =   60
-         TabIndex        =   35
+         TabIndex        =   41
          ToolTipText     =   "FlatBodySeparationLineHeight"
-         Top             =   1750
+         Top             =   2290
          Width           =   2280
       End
       Begin VB.Label lblFlatBodySeparationLineHeightInfo 
@@ -481,9 +551,9 @@ Begin VB.PropertyPage pagNewTabAppearance
          ForeColor       =   &H00C00000&
          Height          =   230
          Left            =   3160
-         TabIndex        =   37
+         TabIndex        =   43
          ToolTipText     =   "line under the tabs, 0 to 50 pixels (*)"
-         Top             =   1750
+         Top             =   2290
          Width           =   3400
       End
       Begin VB.Label lblFlatTabBodyGap 
@@ -491,8 +561,8 @@ Begin VB.PropertyPage pagNewTabAppearance
          Caption         =   "FlatTabBodyGap:"
          Height          =   230
          Left            =   60
-         TabIndex        =   38
-         Top             =   2110
+         TabIndex        =   44
+         Top             =   2620
          Width           =   2280
       End
       Begin VB.Label lblFlatTabBodyGapInfo 
@@ -509,9 +579,9 @@ Begin VB.PropertyPage pagNewTabAppearance
          ForeColor       =   &H00C00000&
          Height          =   230
          Left            =   3160
-         TabIndex        =   40
+         TabIndex        =   46
          ToolTipText     =   "space on the body side of the tabs, 0 to 50 pixels (*)"
-         Top             =   2110
+         Top             =   2620
          Width           =   3450
       End
       Begin VB.Label lblFlatRoundnessTop 
@@ -519,8 +589,8 @@ Begin VB.PropertyPage pagNewTabAppearance
          Caption         =   "FlatRoundnessTop:"
          Height          =   230
          Left            =   60
-         TabIndex        =   41
-         Top             =   2470
+         TabIndex        =   47
+         Top             =   2950
          Width           =   2280
       End
       Begin VB.Label lblFlatRoundnessTopInfo 
@@ -537,9 +607,9 @@ Begin VB.PropertyPage pagNewTabAppearance
          ForeColor       =   &H00C00000&
          Height          =   230
          Left            =   3160
-         TabIndex        =   43
+         TabIndex        =   49
          ToolTipText     =   "top corners, 0 to 100 pixels (*)"
-         Top             =   2470
+         Top             =   2950
          Width           =   3400
       End
       Begin VB.Label lblFlatRoundnessBottom 
@@ -547,8 +617,8 @@ Begin VB.PropertyPage pagNewTabAppearance
          Caption         =   "FlatRoundnessBottom:"
          Height          =   230
          Left            =   60
-         TabIndex        =   44
-         Top             =   2830
+         TabIndex        =   50
+         Top             =   3280
          Width           =   2280
       End
       Begin VB.Label lblFlatRoundnessBottomInfo 
@@ -565,9 +635,9 @@ Begin VB.PropertyPage pagNewTabAppearance
          ForeColor       =   &H00C00000&
          Height          =   230
          Left            =   3160
-         TabIndex        =   46
+         TabIndex        =   52
          ToolTipText     =   "bottom corners, 0 to 100 pixels (*)"
-         Top             =   2830
+         Top             =   3280
          Width           =   3400
       End
       Begin VB.Label lblFlatRoundnessTabs 
@@ -575,8 +645,8 @@ Begin VB.PropertyPage pagNewTabAppearance
          Caption         =   "FlatRoundnessTabs:"
          Height          =   230
          Left            =   60
-         TabIndex        =   47
-         Top             =   3190
+         TabIndex        =   53
+         Top             =   3610
          Width           =   2280
       End
       Begin VB.Label lblFlatRoundnessTabsInfo 
@@ -593,9 +663,9 @@ Begin VB.PropertyPage pagNewTabAppearance
          ForeColor       =   &H00C00000&
          Height          =   230
          Left            =   3160
-         TabIndex        =   49
+         TabIndex        =   55
          ToolTipText     =   "tab corners, 0 to 100 pixels (*)"
-         Top             =   3190
+         Top             =   3610
          Width           =   3400
       End
    End
@@ -605,13 +675,13 @@ Begin VB.PropertyPage pagNewTabAppearance
       Left            =   120
       ScaleHeight     =   972
       ScaleWidth      =   6612
-      TabIndex        =   51
+      TabIndex        =   57
       Top             =   7440
       Width           =   6612
       Begin NewTabCtl.NewTab NewTab1 
          Height          =   972
          Left            =   0
-         TabIndex        =   52
+         TabIndex        =   58
          Top             =   0
          Width           =   6612
          _ExtentX        =   11663
@@ -628,8 +698,8 @@ Begin VB.PropertyPage pagNewTabAppearance
       ForeColor       =   &H00C00000&
       Height          =   372
       Left            =   240
-      TabIndex        =   50
-      Top             =   6850
+      TabIndex        =   56
+      Top             =   7010
       Width           =   6372
    End
 End
@@ -651,6 +721,8 @@ Private mFlatBarHeight As Long
 Private mFlatBarGripHeight As Long
 Private mFlatBodySeparationLineHeight As Long
 Private mFlatTabBodyGap As Long
+Private mFlatBarInset As Long
+Private mFlatBarRoundness As Long
 Private mFlatRoundnessTop As Long
 Private mFlatRoundnessBottom As Long
 Private mFlatRoundnessTabs As Long
@@ -678,6 +750,8 @@ Private Sub PropertyPage_SelectionChanged()
     mFlatBarGripHeight = iSC.FlatBarGripHeight
     mFlatBodySeparationLineHeight = iSC.FlatBodySeparationLineHeight
     mFlatTabBodyGap = iSC.FlatTabBodyGap
+    mFlatBarInset = iSC.FlatBarInset
+    mFlatBarRoundness = iSC.FlatBarRoundness
     mFlatRoundnessTop = iSC.FlatRoundnessTop
     mFlatRoundnessBottom = iSC.FlatRoundnessBottom
     mFlatRoundnessTabs = iSC.FlatRoundnessTabs
@@ -734,6 +808,8 @@ Private Sub PropertyPage_EditProperty(PropertyName As String)
         Case "FlatBarGripHeight": txtFlatBarGripHeight.SetFocus
         Case "FlatBodySeparationLineHeight": txtFlatBodySeparationLineHeight.SetFocus
         Case "FlatTabBodyGap": txtFlatTabBodyGap.SetFocus
+        Case "FlatBarInset": txtFlatBarInset.SetFocus
+        Case "FlatBarRoundness": txtFlatBarRoundness.SetFocus
         Case "FlatRoundnessTop": txtFlatRoundnessTop.SetFocus
         Case "FlatRoundnessBottom": txtFlatRoundnessBottom.SetFocus
         Case "FlatRoundnessTabs": txtFlatRoundnessTabs.SetFocus
@@ -761,6 +837,8 @@ Private Sub PropertyPage_ApplyChanges()
     If iSC.FlatBarGripHeight <> mFlatBarGripHeight Then iSC.FlatBarGripHeight = mFlatBarGripHeight
     If iSC.FlatBodySeparationLineHeight <> mFlatBodySeparationLineHeight Then iSC.FlatBodySeparationLineHeight = mFlatBodySeparationLineHeight
     If iSC.FlatTabBodyGap <> mFlatTabBodyGap Then iSC.FlatTabBodyGap = mFlatTabBodyGap
+    If iSC.FlatBarInset <> mFlatBarInset Then iSC.FlatBarInset = mFlatBarInset
+    If iSC.FlatBarRoundness <> mFlatBarRoundness Then iSC.FlatBarRoundness = mFlatBarRoundness
     If iSC.FlatRoundnessTop <> mFlatRoundnessTop Then iSC.FlatRoundnessTop = mFlatRoundnessTop
     If iSC.FlatRoundnessBottom <> mFlatRoundnessBottom Then iSC.FlatRoundnessBottom = mFlatRoundnessBottom
     If iSC.FlatRoundnessTabs <> mFlatRoundnessTabs Then iSC.FlatRoundnessTabs = mFlatRoundnessTabs
@@ -807,6 +885,7 @@ Private Sub LoadCombos()
     cboFlatBorderMode.Clear
     cboFlatBorderMode.AddItem ntBorderTabs & " - ntBorderTabs": cboFlatBorderMode.ItemData(cboFlatBorderMode.NewIndex) = ntBorderTabs
     cboFlatBorderMode.AddItem ntBorderSelectedTab & " - ntBorderSelectedTab": cboFlatBorderMode.ItemData(cboFlatBorderMode.NewIndex) = ntBorderSelectedTab
+    cboFlatBorderMode.AddItem ntBorderNone & " - ntBorderNone": cboFlatBorderMode.ItemData(cboFlatBorderMode.NewIndex) = ntBorderNone
 
     cboFlatBarPosition.Clear
     cboFlatBarPosition.AddItem ntBarPositionTop & " - ntBarPositionTop": cboFlatBarPosition.ItemData(cboFlatBarPosition.NewIndex) = ntBarPositionTop
@@ -821,6 +900,8 @@ Private Sub ShowAllValues()
     txtFlatBarGripHeight.Text = CStr(mFlatBarGripHeight)
     txtFlatBodySeparationLineHeight.Text = CStr(mFlatBodySeparationLineHeight)
     txtFlatTabBodyGap.Text = CStr(mFlatTabBodyGap)
+    txtFlatBarInset.Text = CStr(mFlatBarInset)
+    txtFlatBarRoundness.Text = CStr(mFlatBarRoundness)
     txtFlatRoundnessTop.Text = CStr(mFlatRoundnessTop)
     txtFlatRoundnessBottom.Text = CStr(mFlatRoundnessBottom)
     txtFlatRoundnessTabs.Text = CStr(mFlatRoundnessTabs)
@@ -867,6 +948,16 @@ Private Sub txtFlatTabBodyGap_Change()
     If ReadInteger(txtFlatTabBodyGap.Text, 0, 50, mFlatTabBodyGap) Then ValueEdited
 End Sub
 
+Private Sub txtFlatBarInset_Change()
+    If mLoading Or mSettingText Then Exit Sub
+    If ReadInteger(txtFlatBarInset.Text, 0, 50, mFlatBarInset) Then ValueEdited
+End Sub
+
+Private Sub txtFlatBarRoundness_Change()
+    If mLoading Or mSettingText Then Exit Sub
+    If ReadInteger(txtFlatBarRoundness.Text, 0, 15, mFlatBarRoundness) Then ValueEdited
+End Sub
+
 Private Sub txtFlatRoundnessTop_Change()
     If mLoading Or mSettingText Then Exit Sub
     If ReadInteger(txtFlatRoundnessTop.Text, 0, 100, mFlatRoundnessTop) Then ValueEdited
@@ -895,6 +986,14 @@ Private Sub txtFlatBodySeparationLineHeight_LostFocus()
 End Sub
 
 Private Sub txtFlatTabBodyGap_LostFocus()
+    ShowAllValues
+End Sub
+
+Private Sub txtFlatBarInset_LostFocus()
+    ShowAllValues
+End Sub
+
+Private Sub txtFlatBarRoundness_LostFocus()
     ShowAllValues
 End Sub
 
@@ -1018,6 +1117,8 @@ Private Sub SetEnabledStates()
     SetRowEnabled lblFlatBarGripHeight, txtFlatBarGripHeight, lblFlatBarGripHeightInfo, iFlat
     SetRowEnabled lblFlatBodySeparationLineHeight, txtFlatBodySeparationLineHeight, lblFlatBodySeparationLineHeightInfo, iFlat
     SetRowEnabled lblFlatTabBodyGap, txtFlatTabBodyGap, lblFlatTabBodyGapInfo, iFlat
+    SetRowEnabled lblFlatBarInset, txtFlatBarInset, lblFlatBarInsetInfo, iFlat
+    SetRowEnabled lblFlatBarRoundness, txtFlatBarRoundness, lblFlatBarRoundnessInfo, iFlat
     SetRowEnabled lblFlatRoundnessTop, txtFlatRoundnessTop, lblFlatRoundnessTopInfo, iFlat
     SetRowEnabled lblFlatRoundnessBottom, txtFlatRoundnessBottom, lblFlatRoundnessBottomInfo, iFlat
     SetRowEnabled lblFlatRoundnessTabs, txtFlatRoundnessTabs, lblFlatRoundnessTabsInfo, iFlat
@@ -1042,6 +1143,8 @@ Private Sub UpdatePreview()
     mPreview.FlatBarGripHeight = mFlatBarGripHeight
     mPreview.FlatBodySeparationLineHeight = mFlatBodySeparationLineHeight
     mPreview.FlatTabBodyGap = mFlatTabBodyGap
+    mPreview.FlatBarInset = mFlatBarInset
+    mPreview.FlatBarRoundness = mFlatBarRoundness
     mPreview.FlatRoundnessTop = mFlatRoundnessTop
     mPreview.FlatRoundnessBottom = mFlatRoundnessBottom
     mPreview.FlatRoundnessTabs = mFlatRoundnessTabs
