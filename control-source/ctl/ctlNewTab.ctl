@@ -7626,6 +7626,8 @@ Private Sub UserControl_DblClick()
 End Sub
 
 Private Sub UserControl_GotFocus()
+    ' The control that had the focus may have cleared the active object while losing it
+    If mAmbientUserMode Then OleSetActiveObject Me
     If Not mHasFocus Then
         mHasFocus = True
         'PostDrawMessage
