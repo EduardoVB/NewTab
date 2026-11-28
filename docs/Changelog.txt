@@ -1,3 +1,4 @@
+2026-11-28 Fix for TwipsPerPixel no integer (high DPI settings).
 2026-11-25 Changed to OLE version 17.
 2026-11-25 Updted documentation.
 2026-11-25 Added new themes: Indicator and Underline theme families.

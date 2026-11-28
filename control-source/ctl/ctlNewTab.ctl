@@ -1801,6 +1801,7 @@ Private mDPIX As Long
 Private mDPIY As Long
 Private mXCorrection As Single
 Private mYCorrection As Single
+Private mSyncingObjectRects As Boolean
 ' The hover fade runs off the clock and not off a step count - see 24.89 and the comment on
 ' HighlightEffectDurationMs.
 Private Const cSlotIn As Long = 0
@@ -9868,6 +9869,15 @@ Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
 End Sub
 
 Private Sub UserControl_Resize()
+    ' When the twips per pixel are not whole (175 %), VB sizes the window from the extent with the
+    ' real DPI, and it doesn't match the rectangle the container assigned. Same fix as Krool's VBCCR.
+    If (mXCorrection <> 1) Or (mYCorrection <> 1) Then
+        If Not mSyncingObjectRects Then
+            mSyncingObjectRects = True
+            OleSyncObjectRects Me
+            mSyncingObjectRects = False
+        End If
+    End If
     ResetCachedThemeImages
     If mAmbientUserMode Then
         PostDrawMessage
@@ -13611,7 +13621,7 @@ Private Sub UpdateMaskPicture(ByVal nBlank As Boolean)
                 iWidth = -1
                 iWidth = iCtl.Width
                 If iWidth <> -1 Then
-                    picAux.Line (pScaleX(iLeft, vbTwips, vbPixels), pScaleY(iCtl.Top, vbTwips, vbPixels))-(pScaleX(iLeft + iWidth, vbTwips, vbPixels), pScaleY(iCtl.Top + iCtl.Height, vbTwips, vbPixels)), mBackColorSelectedTab2 Xor &H1, BF
+                    picAux.Line (ContainerPixelsX(iLeft), ContainerPixelsY(iCtl.Top))-(ContainerPixelsX(iLeft + iWidth), ContainerPixelsY(iCtl.Top + iCtl.Height)), mBackColorSelectedTab2 Xor &H1, BF
                 End If
             End If
         Next
@@ -20723,9 +20733,9 @@ Attribute ClientLeft.VB_ProcData.VB_Invoke_Property = ";Position"
     ' the UserControl is, so under RTL the mirroring has to be done here
     If mRightToLeft Then
         GetClientRect mUserControlHwnd, iWindowRect
-        ClientLeft = FixRoundingError(pScaleX(iWindowRect.Right - mClientSpaceData.RECT.Right - 1, vbPixels, vbTwips))
+        ClientLeft = FixRoundingError(ContainerTwipsX(iWindowRect.Right - mClientSpaceData.RECT.Right - 1))
     Else
-        ClientLeft = FixRoundingError(pScaleX(mClientSpaceData.RECT.Left, vbPixels, vbTwips))
+        ClientLeft = FixRoundingError(ContainerTwipsX(mClientSpaceData.RECT.Left))
     End If
 End Property
 
@@ -20733,21 +20743,21 @@ Public Property Get ClientTop() As Single
 Attribute ClientTop.VB_Description = "Returns the top of the client area (the inside of the tab body), in twips."
 Attribute ClientTop.VB_ProcData.VB_Invoke_Property = ";Position"
     EnsureDrawn
-    ClientTop = FixRoundingError(pScaleY(mClientSpaceData.RECT.Top, vbPixels, vbTwips))
+    ClientTop = FixRoundingError(ContainerTwipsY(mClientSpaceData.RECT.Top))
 End Property
 
 Public Property Get ClientWidth() As Single
 Attribute ClientWidth.VB_Description = "Returns the width of the client area (the inside of the tab body), in twips."
 Attribute ClientWidth.VB_ProcData.VB_Invoke_Property = ";Position"
     EnsureDrawn
-    ClientWidth = FixRoundingError(pScaleX(mClientSpaceData.RECT.Right - mClientSpaceData.RECT.Left + 1, vbPixels, vbTwips))
+    ClientWidth = FixRoundingError(ContainerTwipsX(mClientSpaceData.RECT.Right - mClientSpaceData.RECT.Left + 1))
 End Property
 
 Public Property Get ClientHeight() As Single
 Attribute ClientHeight.VB_Description = "Returns the height of the client area (the inside of the tab body), in twips."
 Attribute ClientHeight.VB_ProcData.VB_Invoke_Property = ";Position"
     EnsureDrawn
-    ClientHeight = FixRoundingError(pScaleY(mClientSpaceData.RECT.Bottom - mClientSpaceData.RECT.Top + 1, vbPixels, vbTwips))
+    ClientHeight = FixRoundingError(ContainerTwipsY(mClientSpaceData.RECT.Bottom - mClientSpaceData.RECT.Top + 1))
 End Property
 
 Private Sub EnsureDrawn()
@@ -24609,14 +24619,14 @@ Private Sub RearrangeContainedControlsPositions()
     Dim iIsLine As Boolean
     
     If (mTabOrientation = ssTabOrientationTop) Or (mTabOrientation = ntTabOrientationTopRight) Or (mTabOrientation = ssTabOrientationBottom) Or (mTabOrientation = ntTabOrientationBottomRight) Then
-        iBodyStart = pScaleY(mBodyStart - 5, vbPixels, vbTwips)
+        iBodyStart = ContainerTwipsY(mBodyStart - 5)
     Else
-        iBodyStart = pScaleX(mBodyStart - 5, vbPixels, vbTwips)
+        iBodyStart = ContainerTwipsX(mBodyStart - 5)
     End If
     If (mTabOrientation_Prev = ssTabOrientationTop) Or (mTabOrientation_Prev = ntTabOrientationTopRight) Or (mTabOrientation_Prev = ssTabOrientationBottom) Or (mTabOrientation_Prev = ntTabOrientationBottomRight) Then
-        iBodyStart_Prev = pScaleY(mBodyStart_Prev - 5, vbPixels, vbTwips)
+        iBodyStart_Prev = ContainerTwipsY(mBodyStart_Prev - 5)
     Else
-        iBodyStart_Prev = pScaleX(mBodyStart_Prev - 5, vbPixels, vbTwips)
+        iBodyStart_Prev = ContainerTwipsX(mBodyStart_Prev - 5)
     End If
     
     On Error Resume Next
@@ -24983,6 +24993,24 @@ Friend Function pScaleY(Height As Variant, Optional ByVal FromScale As Variant, 
         Case Else
             pScaleY = UserControl.ScaleY(Height, FromScale, ToScale)
     End Select
+End Function
+
+' Contained controls and the twips the client reads (Client*, GetTab*) are in VB's own units: VB
+' converts them with its whole TwipsPerPixel, not with the real DPI, and both differ at 175 %.
+Private Function ContainerTwipsX(ByVal nPixels As Single) As Single
+    ContainerTwipsX = nPixels * Screen.TwipsPerPixelX
+End Function
+
+Private Function ContainerTwipsY(ByVal nPixels As Single) As Single
+    ContainerTwipsY = nPixels * Screen.TwipsPerPixelY
+End Function
+
+Private Function ContainerPixelsX(ByVal nTwips As Single) As Single
+    ContainerPixelsX = nTwips / Screen.TwipsPerPixelX
+End Function
+
+Private Function ContainerPixelsY(ByVal nTwips As Single) As Single
+    ContainerPixelsY = nTwips / Screen.TwipsPerPixelY
 End Function
 
 Private Sub SetDPI()
@@ -26598,9 +26626,9 @@ Attribute GetTabLeft.VB_Description = "Returns the left position of a tab, in tw
     ' Mirrored here for the same reason as ClientLeft
     If mRightToLeft Then
         GetClientRect mUserControlHwnd, iWindowRect
-        GetTabLeft = FixRoundingError(pScaleX(iWindowRect.Right - mTabData(iIndex).TabRect.Right - 1, vbPixels, vbTwips))
+        GetTabLeft = FixRoundingError(ContainerTwipsX(iWindowRect.Right - mTabData(iIndex).TabRect.Right - 1))
     Else
-        GetTabLeft = FixRoundingError(pScaleX(mTabData(iIndex).TabRect.Left, vbPixels, vbTwips))
+        GetTabLeft = FixRoundingError(ContainerTwipsX(mTabData(iIndex).TabRect.Left))
     End If
 End Function
 
@@ -26614,7 +26642,7 @@ Attribute GetTabTop.VB_Description = "Returns the top position of a tab, in twip
         Exit Function
     End If
     EnsureDrawn
-    GetTabTop = FixRoundingError(pScaleY(TabHitTop(iIndex), vbPixels, vbTwips))
+    GetTabTop = FixRoundingError(ContainerTwipsY(TabHitTop(iIndex)))
 End Function
 
 Public Function GetTabWidth(ByVal nTab As Variant) As Single
@@ -26627,7 +26655,7 @@ Attribute GetTabWidth.VB_Description = "Returns the width of a tab, in twips. Th
         Exit Function
     End If
     EnsureDrawn
-    GetTabWidth = FixRoundingError(pScaleX(mTabData(iIndex).TabRect.Right - mTabData(iIndex).TabRect.Left, vbPixels, vbTwips))
+    GetTabWidth = FixRoundingError(ContainerTwipsX(mTabData(iIndex).TabRect.Right - mTabData(iIndex).TabRect.Left))
 End Function
 
 Public Function GetTabHeight(ByVal nTab As Variant) As Single
@@ -26640,7 +26668,7 @@ Attribute GetTabHeight.VB_Description = "Returns the height of a tab, in twips. 
         Exit Function
     End If
     EnsureDrawn
-    GetTabHeight = FixRoundingError(pScaleY(mTabData(iIndex).TabRect.Bottom - TabHitTop(iIndex), vbPixels, vbTwips))
+    GetTabHeight = FixRoundingError(ContainerTwipsY(mTabData(iIndex).TabRect.Bottom - TabHitTop(iIndex)))
 End Function
 
 Private Sub SetPropertyChanged(Optional nPropertyName As String)

@@ -1,8 +1,8 @@
 Attribute VB_Name = "mOleActiveObject"
 Option Explicit
 
-' Registers a control again as the in-place active object of its container's frame and UI window.
-' Some controls (Krool's VBCCR among them) call SetActiveObject Nothing when they lose the focus,
+' OleSetActiveObject registers a control again as the in-place active object of its container's frame
+' and UI window. Some controls (Krool's VBCCR among them) call SetActiveObject Nothing when they lose the focus,
 ' without checking that the container has already registered the control that received it; from
 ' then on the form routes Tab and the other dialog keys to nobody.
 ' Called through the vtables with DispCallFunc, as in mDWriteColorGlyph, so no type library is needed
@@ -44,12 +44,14 @@ Private Const E_POINTER As Long = &H80004003
 Private Const cIID_IOleObject As String = "{00000112-0000-0000-C000-000000000046}"
 Private Const cIID_IOleInPlaceSite As String = "{00000119-0000-0000-C000-000000000046}"
 Private Const cIID_IOleInPlaceActiveObject As String = "{00000117-0000-0000-C000-000000000046}"
+Private Const cIID_IOleInPlaceObject As String = "{00000113-0000-0000-C000-000000000046}"
 
 Private Const cVtQueryInterface As Long = 0
 Private Const cVtRelease As Long = 2
 Private Const cVtOleObjectGetClientSite As Long = 4
 Private Const cVtInPlaceSiteGetWindowContext As Long = 8
 Private Const cVtUIWindowSetActiveObject As Long = 8
+Private Const cVtInPlaceObjectSetObjectRects As Long = 7
 
 Public Sub OleSetActiveObject(ByVal nControl As Object)
     Dim iUnknown As LongPtr
@@ -89,6 +91,45 @@ Cleanup:
     ReleaseObject iClientSite
     ReleaseObject iOleObject
     ReleaseObject iActiveObject
+End Sub
+
+' Applies again the rectangle the container assigned to the control. At scales where the twips per
+' pixel are not whole, VB sizes the control's window with the real DPI and not with its own value.
+Public Sub OleSyncObjectRects(ByVal nControl As Object)
+    Dim iUnknown As LongPtr
+    Dim iIID As GUID
+    Dim iOleObject As LongPtr
+    Dim iInPlaceObject As LongPtr
+    Dim iClientSite As LongPtr
+    Dim iInPlaceSite As LongPtr
+    Dim iFrame As LongPtr
+    Dim iUIWindow As LongPtr
+    Dim iPosRect As RECT
+    Dim iClipRect As RECT
+    Dim iFrameInfo As OLEINPLACEFRAMEINFO
+
+    iUnknown = ObjPtr(nControl)
+    If iUnknown = 0 Then Exit Sub
+
+    IIDFromString StrPtr(cIID_IOleInPlaceObject), iIID
+    If CallVtbl(iUnknown, cVtQueryInterface, VarPtr(iIID), VarPtr(iInPlaceObject)) <> 0 Then GoTo Cleanup
+    IIDFromString StrPtr(cIID_IOleObject), iIID
+    If CallVtbl(iUnknown, cVtQueryInterface, VarPtr(iIID), VarPtr(iOleObject)) <> 0 Then GoTo Cleanup
+    If CallVtbl(iOleObject, cVtOleObjectGetClientSite, VarPtr(iClientSite)) <> 0 Then GoTo Cleanup
+    IIDFromString StrPtr(cIID_IOleInPlaceSite), iIID
+    If CallVtbl(iClientSite, cVtQueryInterface, VarPtr(iIID), VarPtr(iInPlaceSite)) <> 0 Then GoTo Cleanup
+
+    iFrameInfo.cb = LenB(iFrameInfo)
+    If CallVtbl(iInPlaceSite, cVtInPlaceSiteGetWindowContext, VarPtr(iFrame), VarPtr(iUIWindow), VarPtr(iPosRect), VarPtr(iClipRect), VarPtr(iFrameInfo)) <> 0 Then GoTo Cleanup
+    CallVtbl iInPlaceObject, cVtInPlaceObjectSetObjectRects, VarPtr(iPosRect), VarPtr(iClipRect)
+
+Cleanup:
+    ReleaseObject iUIWindow
+    ReleaseObject iFrame
+    ReleaseObject iInPlaceSite
+    ReleaseObject iClientSite
+    ReleaseObject iOleObject
+    ReleaseObject iInPlaceObject
 End Sub
 
 ' Every argument has to arrive with its exact type, so the callers pass typed variables or VarPtr
